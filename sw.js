@@ -1,6 +1,6 @@
 // Lalitha Presentation — offline cache. Bump VERSION on every release so reopening picks up the update.
-const VERSION = 'lalitha-presentation-3.4.0';
-const FILES = ['./', './index.html', './upload.html', './apps-script.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './logos/bni-nucleus-wide.png', './logos/bni-nucleus-stacked.png', './logos/worlds-no1-region.png', './photos/kp-kvt-ramesh.jpg', './photos/kp-midhun-kommana.jpg', './photos/kp-uday-kumar.jpg', './photos/kp-harsha-vardan-reddy.jpg', './photos/kp-surya-teja.jpg', './photos/lavan-kumar.jpg'].concat(Array.from({ length: 37 }, (_, i) => `./photos/m${i + 1}.jpg`).filter(p => !/m(6|15)\.jpg$/.test(p)));
+const VERSION = 'lalitha-presentation-3.5.0';
+const FILES = ['./', './index.html', './upload.html', './visitor.html', './apps-script.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './logos/bni-nucleus-wide.png', './logos/bni-nucleus-stacked.png', './logos/worlds-no1-region.png', './photos/kp-kvt-ramesh.jpg', './photos/kp-midhun-kommana.jpg', './photos/kp-uday-kumar.jpg', './photos/kp-harsha-vardan-reddy.jpg', './photos/kp-surya-teja.jpg', './photos/lavan-kumar.jpg'].concat(Array.from({ length: 37 }, (_, i) => `./photos/m${i + 1}.jpg`).filter(p => !/m(6|15)\.jpg$/.test(p)));
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

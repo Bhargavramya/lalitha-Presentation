@@ -83,7 +83,7 @@ const ACTIONS = {
   // Upload page: check PIN and get the member list.
   info(req) {
     pin_(req);
-    return { ok: true, roster: JSON.parse(prop_(&#x27;ROSTER&#x27;) || &#x27;[]&#x27;), meeting: JSON.parse(prop_(&#x27;MEETING&#x27;) || &#x27;{}&#x27;) };
+    return { ok: true, roster: readJson_(&#x27;roster.json&#x27;) || JSON.parse(prop_(&#x27;ROSTER&#x27;) || &#x27;[]&#x27;), meeting: JSON.parse(prop_(&#x27;MEETING&#x27;) || &#x27;{}&#x27;) };
   },
 
   // Upload page: start a resumable upload into the Drive folder.
@@ -122,6 +122,55 @@ const ACTIONS = {
     if (code === 308) return { ok: true, done: false };
     if (code === 200 || code === 201) { const f = JSON.parse(res.getContentText() || &#x27;{}&#x27;); return { ok: true, done: true, id: f.id }; }
     throw new Error(&#x27;Upload piece failed (&#x27; + code + &#x27;). Please try again.&#x27;);
+  },
+
+  // Visitor sign-in page (QR at the door): no PIN, a separate visitor key.
+  visitorInfo(req) {
+    visitorKey_(req);
+    const r = readJson_(&#x27;roster.json&#x27;) || [];
+    return { ok: true, members: r.map(function (m) { return m.name; }), meeting: JSON.parse(prop_(&#x27;MEETING&#x27;) || &#x27;{}&#x27;) };
+  },
+  visitor(req) {
+    visitorKey_(req);
+    const v = req.visitor || {};
+    if (!v.name) throw new Error(&#x27;Please enter your name.&#x27;);
+    const clean = {}; [&#x27;name&#x27;, &#x27;business&#x27;, &#x27;category&#x27;, &#x27;phone&#x27;, &#x27;invitedBy&#x27;, &#x27;kind&#x27;, &#x27;ask&#x27;].forEach(function (k) { clean[k] = String(v[k] || &#x27;&#x27;).slice(0, 200); });
+    if (/^data:image\/(jpeg|png);base64,/.test(v.photo || &#x27;&#x27;) &amp;&amp; v.photo.length &lt; 400000) clean.photo = v.photo;
+    clean.at = Date.now();
+    const dir = sysFolder_(), it = dir.getFoldersByName(&#x27;visitors&#x27;), vf = it.hasNext() ? it.next() : dir.createFolder(&#x27;visitors&#x27;);
+    vf.createFile(&#x27;visitor-&#x27; + clean.at + &#x27;.json&#x27;, JSON.stringify(clean), &#x27;application/json&#x27;);
+    return { ok: true };
+  },
+  visitorList(req) {
+    admin_(req);
+    const dir = sysFolder_(), it = dir.getFoldersByName(&#x27;visitors&#x27;); if (!it.hasNext()) return { ok: true, visitors: [] };
+    const out = [], files = it.next().getFiles(), since = Number(req.since) || 0;
+    while (files.hasNext()) { const f = files.next(); if (f.getDateCreated().getTime() &gt; since - 60000) { try { const v = JSON.parse(f.getBlob().getDataAsString()); v.fileId = f.getId(); out.push(v); } catch (e) { } } }
+    out.sort(function (a, b) { return a.at - b.at; });
+    return { ok: true, visitors: out };
+  },
+
+  // Sync between laptops + weekly backups (admin only)
+  saveState(req) {
+    admin_(req);
+    writeJson_(&#x27;state.json&#x27;, { savedAt: Number(req.savedAt) || Date.now(), device: String(req.device || &#x27;&#x27;), data: req.data });
+    return { ok: true };
+  },
+  loadState(req) {
+    admin_(req);
+    const s = readJson_(&#x27;state.json&#x27;);
+    if (req.peek) return { ok: true, savedAt: s ? s.savedAt : 0, device: s ? s.device : &#x27;&#x27; };
+    return { ok: true, state: s };
+  },
+  backup(req) {
+    admin_(req);
+    const dir = sysFolder_(), it = dir.getFoldersByName(&#x27;backups&#x27;), bf = it.hasNext() ? it.next() : dir.createFolder(&#x27;backups&#x27;);
+    const name = &#x27;backup-&#x27; + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), &#x27;yyyy-MM-dd_HHmm&#x27;) + &#x27;.json&#x27;;
+    bf.createFile(name, JSON.stringify(req.data), &#x27;application/json&#x27;);
+    const all = [], files = bf.getFiles(); while (files.hasNext()) all.push(files.next());
+    all.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+    all.slice(12).forEach(function (f) { f.setTrashed(true); });
+    return { ok: true, name: name };
   },
 
   // Lalitha Presentation: list uploads (newest first).
@@ -166,14 +215,32 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
 function admin_(req) { const k = prop_(&#x27;ADMIN_KEY&#x27;); if (!k || req.adminKey !== k) throw new Error(&#x27;Admin key does not match. Reconnect in Lalitha Presentation → Settings → Team uploads.&#x27;); }
+function visitorKey_(req) {
+  const k = prop_(&#x27;VISITOR_KEY&#x27;);
+  if (!k || String(req.k || &#x27;&#x27;) !== k) { Utilities.sleep(800); throw new Error(&#x27;This sign-in link has expired. Please ask at the front desk.&#x27;); }
+}
 function pin_(req) {
   const p = prop_(&#x27;PIN&#x27;);
   if (!p) throw new Error(&#x27;Uploads are not set up yet. Ask the chapter admin.&#x27;);
   if (String(req.pin || &#x27;&#x27;) !== p) { Utilities.sleep(1200); throw new Error(&#x27;Wrong PIN. Ask your chapter admin for the PIN.&#x27;); }
 }
 function saveRoster_(req) {
-  if (Array.isArray(req.roster)) setProp_(&#x27;ROSTER&#x27;, JSON.stringify(req.roster.slice(0, 120).map(function (m) { return { id: String(m.id).slice(0, 40), name: String(m.name).slice(0, 60), business: String(m.business || &#x27;&#x27;).slice(0, 60) }; })));
+  if (Array.isArray(req.roster)) writeJson_(&#x27;roster.json&#x27;, req.roster.slice(0, 150));
   if (req.meeting) setProp_(&#x27;MEETING&#x27;, JSON.stringify(req.meeting));
+  if (req.visitorKey) setProp_(&#x27;VISITOR_KEY&#x27;, String(req.visitorKey));
+}
+function sysFolder_() {
+  const f = folder_(), it = f.getFoldersByName(&#x27;_app&#x27;);
+  return it.hasNext() ? it.next() : f.createFolder(&#x27;_app&#x27;);
+}
+function writeJson_(name, obj, folder) {
+  const dir = folder || sysFolder_(), it = dir.getFilesByName(name), txt = JSON.stringify(obj);
+  if (it.hasNext()) { it.next().setContent(txt); } else { dir.createFile(name, txt, &#x27;application/json&#x27;); }
+}
+function readJson_(name, folder) {
+  const it = (folder || sysFolder_()).getFilesByName(name);
+  if (!it.hasNext()) return null;
+  try { return JSON.parse(it.next().getBlob().getDataAsString()); } catch (e) { return null; }
 }
 function folder_() {
   const id = prop_(&#x27;FOLDER_ID&#x27;);

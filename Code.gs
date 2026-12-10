@@ -58,7 +58,7 @@ const ACTIONS = {
   // Upload page: check PIN and get the member list.
   info(req) {
     pin_(req);
-    return { ok: true, roster: JSON.parse(prop_('ROSTER') || '[]'), meeting: JSON.parse(prop_('MEETING') || '{}') };
+    return { ok: true, roster: readJson_('roster.json') || JSON.parse(prop_('ROSTER') || '[]'), meeting: JSON.parse(prop_('MEETING') || '{}') };
   },
 
   // Upload page: start a resumable upload into the Drive folder.
@@ -97,6 +97,55 @@ const ACTIONS = {
     if (code === 308) return { ok: true, done: false };
     if (code === 200 || code === 201) { const f = JSON.parse(res.getContentText() || '{}'); return { ok: true, done: true, id: f.id }; }
     throw new Error('Upload piece failed (' + code + '). Please try again.');
+  },
+
+  // Visitor sign-in page (QR at the door): no PIN, a separate visitor key.
+  visitorInfo(req) {
+    visitorKey_(req);
+    const r = readJson_('roster.json') || [];
+    return { ok: true, members: r.map(function (m) { return m.name; }), meeting: JSON.parse(prop_('MEETING') || '{}') };
+  },
+  visitor(req) {
+    visitorKey_(req);
+    const v = req.visitor || {};
+    if (!v.name) throw new Error('Please enter your name.');
+    const clean = {}; ['name', 'business', 'category', 'phone', 'invitedBy', 'kind', 'ask'].forEach(function (k) { clean[k] = String(v[k] || '').slice(0, 200); });
+    if (/^data:image\/(jpeg|png);base64,/.test(v.photo || '') && v.photo.length < 400000) clean.photo = v.photo;
+    clean.at = Date.now();
+    const dir = sysFolder_(), it = dir.getFoldersByName('visitors'), vf = it.hasNext() ? it.next() : dir.createFolder('visitors');
+    vf.createFile('visitor-' + clean.at + '.json', JSON.stringify(clean), 'application/json');
+    return { ok: true };
+  },
+  visitorList(req) {
+    admin_(req);
+    const dir = sysFolder_(), it = dir.getFoldersByName('visitors'); if (!it.hasNext()) return { ok: true, visitors: [] };
+    const out = [], files = it.next().getFiles(), since = Number(req.since) || 0;
+    while (files.hasNext()) { const f = files.next(); if (f.getDateCreated().getTime() > since - 60000) { try { const v = JSON.parse(f.getBlob().getDataAsString()); v.fileId = f.getId(); out.push(v); } catch (e) { } } }
+    out.sort(function (a, b) { return a.at - b.at; });
+    return { ok: true, visitors: out };
+  },
+
+  // Sync between laptops + weekly backups (admin only)
+  saveState(req) {
+    admin_(req);
+    writeJson_('state.json', { savedAt: Number(req.savedAt) || Date.now(), device: String(req.device || ''), data: req.data });
+    return { ok: true };
+  },
+  loadState(req) {
+    admin_(req);
+    const s = readJson_('state.json');
+    if (req.peek) return { ok: true, savedAt: s ? s.savedAt : 0, device: s ? s.device : '' };
+    return { ok: true, state: s };
+  },
+  backup(req) {
+    admin_(req);
+    const dir = sysFolder_(), it = dir.getFoldersByName('backups'), bf = it.hasNext() ? it.next() : dir.createFolder('backups');
+    const name = 'backup-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HHmm') + '.json';
+    bf.createFile(name, JSON.stringify(req.data), 'application/json');
+    const all = [], files = bf.getFiles(); while (files.hasNext()) all.push(files.next());
+    all.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+    all.slice(12).forEach(function (f) { f.setTrashed(true); });
+    return { ok: true, name: name };
   },
 
   // Lalitha Presentation: list uploads (newest first).
@@ -141,14 +190,32 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
 function admin_(req) { const k = prop_('ADMIN_KEY'); if (!k || req.adminKey !== k) throw new Error('Admin key does not match. Reconnect in Lalitha Presentation → Settings → Team uploads.'); }
+function visitorKey_(req) {
+  const k = prop_('VISITOR_KEY');
+  if (!k || String(req.k || '') !== k) { Utilities.sleep(800); throw new Error('This sign-in link has expired. Please ask at the front desk.'); }
+}
 function pin_(req) {
   const p = prop_('PIN');
   if (!p) throw new Error('Uploads are not set up yet. Ask the chapter admin.');
   if (String(req.pin || '') !== p) { Utilities.sleep(1200); throw new Error('Wrong PIN. Ask your chapter admin for the PIN.'); }
 }
 function saveRoster_(req) {
-  if (Array.isArray(req.roster)) setProp_('ROSTER', JSON.stringify(req.roster.slice(0, 120).map(function (m) { return { id: String(m.id).slice(0, 40), name: String(m.name).slice(0, 60), business: String(m.business || '').slice(0, 60) }; })));
+  if (Array.isArray(req.roster)) writeJson_('roster.json', req.roster.slice(0, 150));
   if (req.meeting) setProp_('MEETING', JSON.stringify(req.meeting));
+  if (req.visitorKey) setProp_('VISITOR_KEY', String(req.visitorKey));
+}
+function sysFolder_() {
+  const f = folder_(), it = f.getFoldersByName('_app');
+  return it.hasNext() ? it.next() : f.createFolder('_app');
+}
+function writeJson_(name, obj, folder) {
+  const dir = folder || sysFolder_(), it = dir.getFilesByName(name), txt = JSON.stringify(obj);
+  if (it.hasNext()) { it.next().setContent(txt); } else { dir.createFile(name, txt, 'application/json'); }
+}
+function readJson_(name, folder) {
+  const it = (folder || sysFolder_()).getFilesByName(name);
+  if (!it.hasNext()) return null;
+  try { return JSON.parse(it.next().getBlob().getDataAsString()); } catch (e) { return null; }
 }
 function folder_() {
   const id = prop_('FOLDER_ID');
