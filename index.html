@@ -3054,7 +3054,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.7.1';
+const APP_VERSION = '4.8.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -5721,7 +5721,7 @@ async function removeAnthemAudio() {
 function anthemSettingsHTML() {
   const a = S().anthem;
   return `<div class="space-y-2 text-sm">
-    <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-gray-600">Audio: <b>${a.audioName ? esc(a.audioName) : 'anthem.mp3 (with the app)'}</b></span>
+    <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-gray-600">Audio: <b>${a.audioName ? esc(a.audioName) : 'National anthem (built into the app)'}</b></span>
       <label class="${BTN_LIGHT} cursor-pointer">${ic('upload')} Choose audio<input type="file" accept="audio/*,.mp3,.m4a,.wav" class="hidden" onchange="pickAnthemAudio(event)"></label>
       ${a.audioName ? `<button onclick="removeAnthemAudio()" class="${BTN_LIGHT}">Use built-in</button>` : ''}
       <button onclick="closeSheet(); showAnthem(0)" class="${BTN_LIGHT}">${ic('monitor')} Show anthem slide</button></div>
