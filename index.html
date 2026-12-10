@@ -528,6 +528,12 @@ details[open] > summary::after { content: '−'; }
   #miniHost.stage-host.mini { width: min(100%, calc(20vh * 16 / 9)); }
   #opTimerClock { font-size: 1.6rem; }
 }
+/* "made by" mark */
+.ft-right { display: inline-flex; align-items: center; gap: 18px; }
+.ft-maker { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: .02em; font-weight: 700; opacity: .8; }
+.ft-maker img { width: 18px; height: 18px; }
+.sb-by { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .95em; font-weight: 600; color: var(--smuted, #6b7280); }
+.sb-by img { width: 26px; height: 26px; } .sb-by b { color: #E00000; font-weight: 800; }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -2998,7 +3004,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.4.3';
+const APP_VERSION = '4.5.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -3027,7 +3033,7 @@ const DEFAULT_SETTINGS = {
   },
   slide: {
     textSize: 100, photoSide: 'left', photoShape: 'rounded', photoSize: 'M', upperName: true,
-    maxServices: 3, askLabel: 'SPECIFIC ASK', showStats: true,
+    maxServices: 3, askLabel: 'SPECIFIC ASK', showStats: true, showMaker: true,
     showPhoto: true, showLogo: true, showCaption: true, showCategory: true, showServices: true,
     showContacts: true, showLocation: true, showAsk: true, showHeaderInfo: true, showLeader: true,
     showSlideNo: true, showFooter: true, showCorner: true, decor: true, qr: 'whatsapp', showProducts: true
@@ -3901,7 +3907,8 @@ function footerHTML(right) {
   const c = S().chapter;
   if (!S().slide.showFooter) return '';
   const left = c.footer || `${chapterLabel()} • MEETING NO. ${c.meetingNo} • ${c.venue}`;
-  return `<footer class="stg-foot">${S().timer.bar ? `<div class="foot-track"><div class="js-bar"></div></div>` : ''}<span>${esc(left)}</span><span>${esc(right || '')}</span></footer>`;
+  const maker = S().slide.showMaker !== false ? `<span class="ft-maker"><img src="logos/lalitha-icon.png" alt="">Lalitha Presentation</span>` : '';
+  return `<footer class="stg-foot">${S().timer.bar ? `<div class="foot-track"><div class="js-bar"></div></div>` : ''}<span>${esc(left)}</span><span class="ft-right">${esc(right || '')}${maker}</span></footer>`;
 }
 function clockHTML() {
   const pc = S().timer.projectorClock;
@@ -3965,8 +3972,10 @@ function standbyHTML() {
         ${sb.showTopic && c.topic ? `<p class="sb-topic an-3">${esc(c.topic)}</p>` : ''}
       </div>
       ${sb.showStrip && strip.length ? `<div class="sb-strip an-4"><div class="sb-strip-bar"><div class="sb-strip-run loop-sheen"></div></div>${strip.map(esc).join(' • ')}</div>` : ''}
+      ${makerLineHTML()}
     </main>${footerHTML(sb.showMemberCount ? state.members.length + ' MEMBERS' : '')}`;
 }
+const makerLineHTML = () => S().slide.showMaker === false ? '' : `<div class="sb-by an-5"><img src="logos/lalitha-icon.png" alt="">Presentation by <b>Lalitha</b></div>`;
 function summarySlideHTML() {
   const st = meetingStats(), c = S().chapter;
   const tile = (n, l) => `<div class="sum-tile"><div class="sum-n">${n}</div><div class="sum-l">${l}</div></div>`;
@@ -3976,6 +3985,7 @@ function summarySlideHTML() {
       <h1 class="sb-title an-2">Thank you, <span class="r">${esc(chapterLabel())}</span>!</h1>
       <div class="sum-tiles an-3">${tile(st.spoken.length, 'Members presented')}${tile(st.present, 'Members present')}${tile(st.visitors.length, 'Visitors & guests')}</div>
       <div class="sb-strip an-4">${esc(c.motto)}${c.day ? ' • Next meeting: ' + esc(c.day) + ' ' + esc(c.time) : ''}</div>
+      ${makerLineHTML()}
     </main>${footerHTML('')}`;
 }
 function shuffleHTML() {
@@ -4660,7 +4670,8 @@ const SETTINGS_SCHEMA = [
     ['slide.askLabel', 'Referral card title', 'text'],
     ['slide.qr', 'QR code on member slides', 'select', opt(['off', 'Off'], ['whatsapp', 'WhatsApp (from phone number)'], ['website', 'Website'], ['auto', 'WhatsApp, or website if no phone'])],
     ['slide.showProducts', 'Show product / work photos', 'toggle'],
-    ['slide.showStats', "Show 121's, referrals and TYFCB", 'toggle']
+    ['slide.showStats', "Show 121's, referrals and TYFCB", 'toggle'],
+    ['slide.showMaker', 'Show the Lalitha Presentation mark (footer, welcome and thank-you)', 'toggle']
   ]},
   { id: 'show', title: 'Show / hide on member slide', icon: 'eye', fields: [
     ['slide.showPhoto', 'Photo', 'toggle'], ['slide.showLogo', 'Company logo badge', 'toggle'], ['slide.showCaption', 'Name under the photo', 'toggle'],
@@ -7419,6 +7430,15 @@ if (HAS_LAN) {
   // the desktop app asks this window for files and saved slides/videos, so the other computer can show them
   lalithaDesktop.onLanRequest(async req => {
     try {
+      if (req.kind === 'upload') {
+        const f = new File([req.data], req.path, { type: req.type || '' });
+        const added = await addMediaFiles([f], { from: 'Phone' });
+        if (!added.length) return lalithaDesktop.lanReply(req.rid, { status: 415, error: 'This file type cannot be shown. Use a photo, video, PDF or PowerPoint (.pptx).' });
+        if (req.member && state.members.some(m => m.id === req.member)) linkFile(added[0].id, req.member, true);
+        if (req.present) openMedia(added[0].id, req.member || null);
+        toast(`From the phone: ${added[0].name}`);
+        return lalithaDesktop.lanReply(req.rid, { status: 200 });
+      }
       if (req.kind === 'media') {
         const b = await idbGet(req.path);
         if (!b) return lalithaDesktop.lanReply(req.rid, { status: 404 });

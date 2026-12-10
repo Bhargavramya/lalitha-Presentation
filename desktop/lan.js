@@ -44,13 +44,13 @@ function authed(req) {
   return ck && ck[1] === token ? 'cookie' : '';
 }
 // Ask the app window for a file or a saved slide/video (it reads them from its own offline storage)
-function ask(kind, p) {
+function ask(kind, p, extra) {
   return new Promise(res => {
     const w = getWin(); if (!w || w.isDestroyed()) return res({ status: 503 });
     const rid = crypto.randomUUID();
-    const t = setTimeout(() => { pending.delete(rid); res({ status: 504 }); }, 30000);
+    const t = setTimeout(() => { pending.delete(rid); res({ status: 504 }); }, kind === 'upload' ? 180000 : 30000);
     pending.set(rid, r => { clearTimeout(t); res(r); });
-    w.webContents.send('lan:req', { rid, kind, path: p });
+    w.webContents.send('lan:req', { rid, kind, path: p, ...(extra || {}) });
   });
 }
 ipcMain.on('lan:reply', (e, rid, r) => { const f = pending.get(rid); if (f) { pending.delete(rid); f(r || { status: 500 }); } });
@@ -79,10 +79,22 @@ async function handle(req, res) {
   const cookie = how === 'query' ? { 'Set-Cookie': `lpk=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` } : {};
   const p = decodeURIComponent(u.pathname);
   if (p === '/' || p === '/remote') {
-    const html = fs.readFileSync(path.join(__dirname, 'lan-remote.html'));
+    // newest remote page comes with the web app; the copy inside the desktop app is the fallback
+    const w = await ask('file', 'remote.html').catch(() => null);
+    const html = w && w.status === 200 && w.data ? Buffer.from(w.data) : fs.readFileSync(path.join(__dirname, 'lan-remote.html'));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...cookie }); return res.end(html);
   }
   if (p === '/projector') { res.writeHead(302, { Location: '/app/index.html?stage=1&lan=1', ...cookie }); return res.end(); }
+  // a photo or file sent from the phone: save it on the laptop and put it on the projector
+  if (p === '/upload' && req.method === 'POST') {
+    const name = decodeURIComponent(String(req.headers['x-file-name'] || 'phone-file')).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+    const type = String(req.headers['content-type'] || 'application/octet-stream');
+    const chunks = []; let size = 0;
+    for await (const c of req) { size += c.length; if (size > 500 * 1024 * 1024) { res.writeHead(413); return res.end('File too big (max 500 MB)'); } chunks.push(c); }
+    const buf = Buffer.concat(chunks);
+    const r = await ask('upload', name, { type, data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), present: u.searchParams.get('present') !== '0', member: u.searchParams.get('member') || '' });
+    res.writeHead(r.status || 500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: r.status === 200, name, error: r.error || '' }));
+  }
   if (p.startsWith('/app/')) {
     const rel = p.slice(5) || 'index.html';
     if (!/^[\w\-./]+$/.test(rel) || rel.includes('..')) { res.writeHead(400); return res.end(); }

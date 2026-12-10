@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#CF2030">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Lalitha Remote</title>
+<link rel="apple-touch-icon" href="/app/icons/icon-180.png">
+<link rel="icon" href="/app/icons/icon-192.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #F8FAFC; color: #111827; font-family: -apple-system, 'Segoe UI', Inter, Arial, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
@@ -48,13 +50,16 @@
   .snd button { min-height: 58px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 800; color: #111827; }
   .snd button:active { background: #fef2f2; border-color: #CF2030; }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .send-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; min-height: 58px; border-radius: 16px; background: #CF2030; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; }
+  .send-btn:active { transform: scale(.97); }
+  .send-bar { height: 6px; border-radius: 6px; background: #e5e7eb; margin-top: 8px; overflow: hidden; display: none; } .send-bar div { height: 100%; width: 0; background: #CF2030; transition: width .2s; }
   .off { position: fixed; inset: 0; background: rgba(248,250,252,.92); display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; font-weight: 700; color: #6b7280; }
   .off.show { display: flex; }
 </style>
 </head>
 <body>
 <div class="bar"></div>
-<header><div class="brand"><b>Lalitha</b> Remote</div><div class="conn"><span id="dot" class="dot"></span><span id="connTxt">Connecting…</span></div></header>
+<header><div class="brand" style="display:flex;align-items:center;gap:7px"><img src="/app/logos/lalitha-icon.png" alt="" style="width:26px;height:26px"><span><b>Lalitha</b> Remote</span></div><div class="conn"><span id="dot" class="dot"></span><span id="connTxt">Connecting…</span></div></header>
 
 <div class="now">
   <small id="lbl">On the projector</small>
@@ -78,6 +83,10 @@
   <button onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
   <button onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
 </div>
+
+<label class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span id="sendTxt">Show a photo or file on the screen</span>
+  <input type="file" id="sendFile" accept="image/*,video/*,.pdf,.pptx,.ppsx,application/pdf" style="display:none" onchange="sendFile(this)"></label>
+<div class="send-bar" id="sendBar"><div id="sendFill"></div></div>
 
 <h3>Sounds</h3>
 <div class="snd" id="sounds"></div>
@@ -123,6 +132,21 @@
     if (!st) return; const q = $('q').value.trim().toLowerCase();
     $('members').innerHTML = (st.members || []).filter(m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q)).map(m =>
       `<button class="${st.memberId === m.id && st.view === 'member' ? 'on' : ''}" onclick="cmd('member','${esc(m.id)}')"><span class="ph" style="${m.photo ? `background-image:url('/app/${esc(m.photo)}')` : ''}">${m.photo ? '' : esc(m.ini)}</span><span class="nm">${m.done ? '<span class="done"></span>' : ''}${esc(m.name)}</span></button>`).join('');
+  }
+  function sendFile(inp) {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const x = new XMLHttpRequest(), bar = $('sendBar'), fill = $('sendFill'), txt = $('sendTxt');
+    bar.style.display = 'block'; fill.style.width = '0'; txt.textContent = 'Sending ' + f.name + '…';
+    x.upload.onprogress = e => { if (e.lengthComputable) fill.style.width = Math.round(e.loaded / e.total * 100) + '%'; };
+    x.onload = () => {
+      let r = {}; try { r = JSON.parse(x.responseText); } catch (e) { }
+      txt.textContent = r.ok ? 'On the screen now ✓' : (r.error || x.responseText || 'Could not send it');
+      vib(r.ok ? [15, 60, 15] : [80, 40, 80]);
+      setTimeout(() => { txt.textContent = 'Show a photo or file on the screen'; bar.style.display = 'none'; }, 3500);
+    };
+    x.onerror = () => { txt.textContent = 'Could not send. Check the Wi-Fi.'; setTimeout(() => { txt.textContent = 'Show a photo or file on the screen'; bar.style.display = 'none'; }, 3500); };
+    x.open('POST', '/upload?present=1'); x.setRequestHeader('X-File-Name', encodeURIComponent(f.name)); if (f.type) x.setRequestHeader('Content-Type', f.type);
+    x.send(f); inp.value = '';
   }
   setInterval(paintClock, 250);
   connect();
