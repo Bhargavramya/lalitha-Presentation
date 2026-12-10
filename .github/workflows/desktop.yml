@@ -20,6 +20,10 @@ jobs:
           V="v$(node -p "require('./desktop/package.json').version")"
           git fetch --tags
           if ! git rev-parse "$V" >/dev/null 2>&1; then git tag "$V" && git push origin "$V"; fi
+          # one release that both the Mac and the Windows builds upload into
+          gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --title "Lalitha Presentation $V" --notes "Mac: download the .dmg. Windows: download the Setup .exe."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build:
     needs: tag
     strategy:
