@@ -2944,7 +2944,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.8.2';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -5695,6 +5695,12 @@ function openMemberSheet(id) {
         ${MEMBER_ROLES.map(g => `<div class="mb-2"><div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">${esc(g.title)}</div><div class="flex flex-wrap gap-1.5">${g.roles.map(r => `<button type="button" data-tag="${esc(r)}" onclick="toggleMsTag(this)" class="mstag ${msTags.includes(r) ? 'on' : ''}">${esc(r)}</button>`).join('')}</div></div>`).join('')}
         <div><label class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Other tag (optional)</label><input name="customTag" class="${inp}" placeholder="e.g. Mentor, Past President" value="${esc(custom.join(', '))}"></div>
       </div>
+      <div><div class="text-xs font-bold text-gray-600 mb-1">Roster stats (shown on their slide)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="text-[11px] font-semibold text-gray-500">121's</label><input name="st_o2o" inputmode="numeric" class="${inp}" value="${esc((m.stats || {}).o2o ?? '')}" placeholder="547"></div>
+          <div><label class="text-[11px] font-semibold text-gray-500">Referrals given</label><input name="st_refs" inputmode="numeric" class="${inp}" value="${esc((m.stats || {}).refs ?? '')}" placeholder="736"></div>
+          <div><label class="text-[11px] font-semibold text-gray-500">TYFCB</label><input name="st_tyfcb" class="${inp}" value="${esc((m.stats || {}).tyfcb || '')}" placeholder="₹10.70 Cr"></div>
+        </div></div>
       ${(S().customFields || []).length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${S().customFields.map(f => `<div><label class="text-xs font-bold text-gray-600">${esc(f.label)}</label><input name="xf_${f.id}" class="${inp}" value="${esc((m.extra || {})[f.id] || '')}"></div>`).join('')}</div>` : ''}
       <div><div class="text-xs font-bold text-gray-600 mb-1">Product / work photos (up to 4, shown on their slide)</div><div id="msProducts" class="flex flex-wrap gap-2"></div></div>
       <div><label class="text-xs font-bold text-gray-600">Services (one per line, up to 3)</label><textarea name="services" rows="3" class="${inp}">${esc((m.services || []).join('\n'))}</textarea></div>
@@ -5720,7 +5726,8 @@ function saveMemberSheet(e, id) {
     email: (fd.email || '').trim(), social: (fd.social || '').trim(), tagline: (fd.tagline || '').trim(),
     services: (fd.services || '').split(/\n/).map(s => s.trim()).filter(Boolean).slice(0, 3), ask: (fd.ask || '').trim(),
     tags: [...roleTags, ...custom], photo: msPhoto, logo: msLogo, mediaIds: [...msLinked], products: [...msProducts],
-    extra: Object.fromEntries((S().customFields || []).map(f => [f.id, (fd['xf_' + f.id] || '').trim()]).filter(([, v]) => v))
+    extra: Object.fromEntries((S().customFields || []).map(f => [f.id, (fd['xf_' + f.id] || '').trim()]).filter(([, v]) => v)),
+    stats: readStats(fd)
   };
   if (id) { const i = state.members.findIndex(m => m.id === id); state.members[i] = { ...state.members[i], ...rec }; toast('Saved ' + rec.name); }
   else { state.members.push({ id: uid('m_'), status: 'waiting', ...rec }); toast('Added ' + rec.name); }
@@ -5769,6 +5776,24 @@ function savePerson(e, id) {
 function deletePerson(id) {
   const p = state.people.find(x => x.id === id); if (!p) return;
   confirmDelete({ title: `Delete ${p.name}?`, lost: 'They will be removed from the leadership slides.', onConfirm: () => { state.people = state.people.filter(x => x.id !== id); state.animKey++; saveAndSync(); closeSheet(); closeSheet(); openPeopleSheet(); render(); } });
+}
+
+// 121's and referrals are whole numbers; TYFCB is shown in Indian style (₹10.70 Cr, ₹26.4 Lakhs, ₹15,000)
+function readStats(fd) {
+  const n = v => { const t = String(v ?? '').replace(/[,\s]/g, ''); return t === '' ? '' : (/^\d+$/.test(t) ? +t : t); };
+  const st = { o2o: n(fd.st_o2o), refs: n(fd.st_refs), tyfcb: fmtTyfcb(fd.st_tyfcb) };
+  return st.o2o === '' && st.refs === '' && !st.tyfcb ? null : st;
+}
+function fmtTyfcb(v) {
+  let t = String(v || '').trim(); if (!t) return '';
+  const plain = t.replace(/[₹,\s]/g, '');
+  if (/^\d+(\.\d+)?$/.test(plain)) {
+    const x = +plain;
+    if (x >= 1e7) return '₹' + (+(x / 1e7).toFixed(2)) + ' Cr';
+    if (x >= 1e5) return '₹' + (+(x / 1e5).toFixed(2)) + ' Lakhs';
+    return '₹' + x.toLocaleString('en-IN');
+  }
+  return t.startsWith('₹') ? t : '₹' + t;
 }
 
 // =========================================================================
