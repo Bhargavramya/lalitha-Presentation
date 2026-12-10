@@ -3049,7 +3049,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.6.0';
+const APP_VERSION = '4.6.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -6434,6 +6434,13 @@ function removeStepFromMeeting(id) {
   } });
 }
 
+// shown inside the edit screens of a meeting slide (not on the step buttons)
+function removeStepLinkHTML(close) {
+  const id = currentStep();
+  if (!id || id === 'members' || !allSteps().some(s => s[0] === id)) return '';
+  return `<button type="button" onclick="${close ? 'closeSheet(); ' : ''}removeStepFromMeeting('${id}')" class="w-full mt-2 py-2 text-xs font-bold text-gray-400 hover:text-red-600 flex items-center justify-center gap-1.5">${ic('trash', 'w-3.5 h-3.5')} Remove this slide from the meeting</button>`;
+}
+
 let msProducts = [];
 // =========================================================================
 // CUSTOMISATION: themes, designs, fonts, backgrounds, custom fields, QR, product photos
@@ -6866,7 +6873,7 @@ function openQuickEdit(kind) {
   }[kind];
   const ov = openSheet(`${sheetHead(F[0], 'Changes show on the projector when you tap Save')}
     <form class="p-5" onsubmit="event.preventDefault(); saveQuickEdit(this, '${kind}')">${F[1]}
-      <div class="flex justify-end gap-2 pt-4"><button type="button" onclick="closeSheet()" class="${BTN_LIGHT}">Cancel</button><button class="${BTN_RED}">${ic('check')} Save</button></div></form>`);
+      <div class="flex justify-end gap-2 pt-4"><button type="button" onclick="closeSheet()" class="${BTN_LIGHT}">Cancel</button><button class="${BTN_RED}">${ic('check')} Save</button></div>${removeStepLinkHTML(true)}</form>`);
   setTimeout(() => { const f = ov.querySelector('input,textarea,select'); if (f) { f.focus(); if (f.select) f.select(); } }, 60);
 }
 function saveQuickEdit(form, kind) {
@@ -6891,7 +6898,7 @@ function openRoleSheet(groupId) {
   }).join('');
   openSheet(`${sheetHead(esc(g.title), 'Choose the member for each role. The slide updates when you save.')}
     <form class="p-5 overflow-y-auto" onsubmit="event.preventDefault(); saveRoles('${g.id}', this)"><div id="roleRows">${rows}</div>
-      <div class="flex justify-end gap-2 pt-4"><button type="button" onclick="closeSheet()" class="${BTN_LIGHT}">Cancel</button><button class="${BTN_RED}">${ic('check')} Save</button></div></form>`, { wide: true });
+      <div class="flex justify-end gap-2 pt-4"><button type="button" onclick="closeSheet()" class="${BTN_LIGHT}">Cancel</button><button class="${BTN_RED}">${ic('check')} Save</button></div>${removeStepLinkHTML(true)}</form>`, { wide: true });
 }
 function addRoleRow(btn, role) {
   const row = document.createElement('div'); row.className = 'flex items-center gap-2 py-1.5';
@@ -7067,7 +7074,7 @@ function openEduPicker() {
       <div id="eduPickS" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2" onclick="if(event.target.closest('button')) closeSheet()">${eduPickHTML('')}</div>
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
         <button onclick="closeSheet(); openQuickAdd(id => setEduMember(id))" class="text-xs font-bold text-gray-500 hover:text-[#CF2030]">Not a member? Add a new person</button>
-        <button onclick="closeSheet()" class="${BTN_LIGHT}">Close</button></div>
+        <button onclick="closeSheet()" class="${BTN_LIGHT}">Close</button></div>${removeStepLinkHTML(true)}
     </div>`, { wide: true });
   setTimeout(() => ov.querySelector('#eduSearchS').focus(), 60);
 }
@@ -7934,7 +7941,7 @@ function sideBodyHTML() {
   if (t === 'sounds') return soundBarHTML(true) + musicBarHTML();
   if (t === 'tools') return opToolsHTML();
   const body = musicBarHTML() + stepContextHTML() + opContextHTML();
-  return body || `<div class="text-xs text-gray-400 text-center py-6">Nothing to set for this slide.<br>Use <b>Edit this slide</b> above to change it.</div>`;
+  return (body || `<div class="text-xs text-gray-400 text-center py-6">Nothing to set for this slide.<br>Use <b>Edit this slide</b> above to change it.</div>`) + removeStepLinkHTML();
 }
 
 function opHeaderHTML() {
@@ -7982,7 +7989,7 @@ function opStepsHTML() {
   const mc = state.members.find(m => m.id === state.mcId);
   return `<div class="bg-white rounded-2xl border border-gray-200 p-2 shadow-sm">
     <div class="flex flex-wrap gap-1.5">
-      ${allSteps().map(([id, label], i) => `<button onclick="showStep('${id}')" draggable="true" ondragstart="stepDragStart(event,'${id}')" ondragend="stepDragEnd(event)" ondragover="stepDragOver(event,'${id}')" ondragleave="this.classList.remove('drop-before','drop-after')" ondrop="stepDrop(event,'${id}')" class="step ${id === 'members' ? 'star' : ''} ${cur === id ? 'on' : ''}"><span class="step-n">${id === 'members' ? ic('users', 'w-3.5 h-3.5') : i + 1}</span><span class="flex flex-col items-start leading-tight"><span>${label}</span>${id === 'mc' ? `<span class="text-[10px] font-semibold opacity-70">${mc ? esc(mc.name) : 'choose MC'}</span>` : ''}</span>${id !== 'members' ? `<span role="button" tabindex="-1" onclick="event.stopPropagation(); removeStepFromMeeting('${id}')" title="Remove this slide from the meeting" class="step-x">${ic('x', 'w-3 h-3')}</span>` : ''}</button>`).join('')}
+      ${allSteps().map(([id, label], i) => `<button onclick="showStep('${id}')" draggable="true" ondragstart="stepDragStart(event,'${id}')" ondragend="stepDragEnd(event)" ondragover="stepDragOver(event,'${id}')" ondragleave="this.classList.remove('drop-before','drop-after')" ondrop="stepDrop(event,'${id}')" class="step ${id === 'members' ? 'star' : ''} ${cur === id ? 'on' : ''}"><span class="step-n">${id === 'members' ? ic('users', 'w-3.5 h-3.5') : i + 1}</span><span class="flex flex-col items-start leading-tight"><span>${label}</span>${id === 'mc' ? `<span class="text-[10px] font-semibold opacity-70">${mc ? esc(mc.name) : 'choose MC'}</span>` : ''}</span></button>`).join('')}
       <button onclick="openStepsSheet()" class="step" style="border-style:dashed"><span class="step-n">${ic('edit', 'w-3.5 h-3.5')}</span><span>Add / remove slides</span></button>
     </div>
   </div>`;
