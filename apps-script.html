@@ -160,7 +160,7 @@ const ACTIONS = {
   },
   sendRecovery(req) {
     admin_(req);
-    const to = prop_(&#x27;RECOVERY_EMAIL&#x27;);
+    const to = prop_(&#x27;RECOVERY_EMAIL&#x27;) || &#x27;bhargavmail93@gmail.com&#x27;;
     if (!to) throw new Error(&#x27;No recovery email saved yet. Add it in Settings → App lock.&#x27;);
     const now = Date.now(), sent = JSON.parse(prop_(&#x27;RECOVERY_SENT&#x27;) || &#x27;[]&#x27;).filter(function (t) { return now - t &lt; 3600000; });
     if (sent.length &gt;= 4) throw new Error(&#x27;Too many codes asked in the last hour. Please wait and try again.&#x27;);

@@ -2944,7 +2944,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.9.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -2990,7 +2990,8 @@ const DEFAULT_SETTINGS = {
   uploads: { api: '', adminKey: '', autoCheck: true, autoImport: true, visitorKey: '', visitorSince: 0 },
   theme: { preset: 'bni', brand: '#CF2030', bg: '#ffffff', text: '#111827', muted: '#4b5563', card: '#F8FAFC', card2: '#ffffff', border: '#e5e7eb', dark: false, headFont: 'Inter', bodyFont: 'Inter', design: 'classic', bgs: {}, bgOpacity: 0.25 },
   customFields: [],
-  lock: { on: false, hash: '', salt: '', email: '', idleMin: 0 },
+  // Default app PIN is 2020 (only its hash is here) and the recovery email. Change the PIN in Settings → App lock.
+  lock: { on: true, hash: 'd9239c0eea0b69f030a8665c833582b10de52ba1f0009e3869fddf8a85c893c3', salt: 'b49675c79de4f4fe42fb7c5e77d9e310', email: 'bhargavmail93@gmail.com', idleMin: 0 },
   sync: { auto: true, weekly: true, lastBackup: 0 },
   anthem: { lang: 'both', offset: 0, times: null, end: 60.6, autoStart: 0, after: 'logo', volume: 100, showFigure: true, showSteps: true, audioName: '' },
   logo: { tagline: 'Givers Gain® • Changing the way the world does business®', showChapter: true, showFooter: true, showMeetingNo: true }
@@ -3153,9 +3154,14 @@ function applyRosterFix(st) {
   return st;
 }
 function applySettingsFix(st) {
-  if ((st.settingsRev || 0) >= 2) return st;
-  if (st.settings.chapter.city === 'VIZAG') st.settings.chapter.city = '';
-  st.settingsRev = 2;
+  if ((st.settingsRev || 0) < 2 && st.settings.chapter.city === 'VIZAG') st.settings.chapter.city = '';
+  if ((st.settingsRev || 0) < 3) {
+    // default PIN 2020 + recovery email, unless a PIN was already made on this computer
+    const L = st.settings.lock = st.settings.lock || {}, D = DEFAULT_SETTINGS.lock;
+    if (!L.hash) { L.hash = D.hash; L.salt = D.salt; L.on = true; L.optOut = false; }
+    if (!L.email) L.email = D.email;
+  }
+  st.settingsRev = 3;
   return st;
 }
 function loadState() {
@@ -6939,7 +6945,7 @@ async function setPin(pin) {
 }
 function lockNeeded() {
   const L = S().lock;
-  if (!L || !L.on || !L.hash) return false;
+  if (!L || !L.on || !L.hash || L.optOut) return false;
   try { return sessionStorage.getItem(LOCK_SESSION) !== '1'; } catch (e) { return true; }
 }
 function markUnlocked() { try { sessionStorage.setItem(LOCK_SESSION, '1'); } catch (e) { } }
@@ -7120,7 +7126,13 @@ function askCurrentPin(title, then) {
   });
 }
 function changePin() { askCurrentPin('Change PIN', () => showLockSetup(() => refreshSettings(), true)); }
-function turnOffLock() { askCurrentPin('Turn off app lock', () => { S().lock.optOut = true; S().lock.on = false; S().lock.hash = ''; S().lock.salt = ''; saveAndSync(); refreshSettings(); toast('App lock is off'); }); }
+function turnOffLock() { askCurrentPin('Turn off app lock', () => { S().lock.optOut = true; S().lock.on = false; saveAndSync(); refreshSettings(); toast('App lock is off'); }); }
+
+function syncRecoveryEmail() {
+  const L = S().lock;
+  if (!upReady() || !L.email || L.emailSent === L.email) return;
+  api('setRecovery', { adminKey: S().uploads.adminKey, email: L.email }).then(() => { L.emailSent = L.email; saveAndSync(); }).catch(() => { });
+}
 
 // =========================================================================
 // SIMPLE OPERATOR SCREEN
@@ -7344,7 +7356,7 @@ function boot() {
     setInterval(() => { updateConn(); if (state.view === 'media') updateVideoUI(); }, 1000);
     if (upReady() && S().uploads.autoCheck) setTimeout(() => refreshUploads(true), 1500);
     setTimeout(() => { checkRemoteNewer(); weeklyBackupCheck(); startVisitorPolling(); }, 3000);
-    setTimeout(() => { cleanOrphanFiles(); recordHistory(); }, 1500);
+    setTimeout(() => { cleanOrphanFiles(); recordHistory(); syncRecoveryEmail(); }, 1500);
     window.addEventListener('beforeunload', () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { } });
   }
   // Installable app: offline cache + updates on reopen
