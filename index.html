@@ -509,7 +509,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -2190,6 +2190,7 @@ function dataSettingsHTML() {
       <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-700"><input id="bkMedia" type="checkbox" checked class="accent-[#CF2030]"> Include files (PPT, PDF, videos)</label>
     </div>
     <label class="${BTN_LIGHT} cursor-pointer w-fit">${ic('upload')} Restore from backup<input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)"></label>
+    ${window.lalithaDesktop ? `<div class="flex items-center gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-200"><span class="text-xs text-gray-600 flex-1">Desktop app for ${window.lalithaDesktop.platform === 'darwin' ? 'Mac' : 'Windows'}</span><button onclick="window.lalithaDesktop.checkForUpdates()" class="${BTN_LIGHT}">${ic('refresh')} Check for updates</button></div>` : ''}
     <p class="text-xs text-gray-500">The backup includes members, photos, visitors, run order and all settings. Your Team uploads admin key is <b>not</b> included; keep it safe separately.</p>
     <div class="pt-3 border-t border-gray-200 flex flex-wrap gap-2">
       <button onclick="confirmAction('Reset all settings?', 'All settings go back to default. Members, files and visitors are kept.', 'Reset settings', () => { const up = S().uploads; state.settings = structuredClone(DEFAULT_SETTINGS); state.settings.uploads = up; saveAndSync(); render(); refreshSettings(); toast('Settings reset'); })" class="${BTN_LIGHT}">Reset settings only</button>

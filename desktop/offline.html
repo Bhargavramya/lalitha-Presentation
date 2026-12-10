@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lalitha Presentation</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: -apple-system, 'Segoe UI', Inter, sans-serif; background: #F8FAFC; color: #111827; }
+  .bar { height: 4px; background: #CF2030; }
+  main { height: calc(100% - 4px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  p { color: #4b5563; max-width: 460px; line-height: 1.5; margin: 0 0 22px; }
+  button { background: #CF2030; color: #fff; border: 0; border-radius: 12px; padding: 12px 22px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  button:active { transform: scale(.97); }
+</style>
+</head>
+<body>
+  <div class="bar"></div>
+  <main>
+    <h1>Connect to the internet once</h1>
+    <p>Lalitha Presentation downloads itself from GitHub the first time it opens. After that it also works without internet, so it's safe at the meeting venue.</p>
+    <button onclick="window.lalithaDesktop && window.lalithaDesktop.retry()">Try again</button>
+  </main>
+</body>
+</html>
