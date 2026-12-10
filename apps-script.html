@@ -150,6 +150,44 @@ const ACTIONS = {
     return { ok: true, visitors: out };
   },
 
+  // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
+  setRecovery(req) {
+    admin_(req);
+    const email = String(req.email || &#x27;&#x27;).trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error(&#x27;That email does not look right.&#x27;);
+    setProp_(&#x27;RECOVERY_EMAIL&#x27;, email);
+    return { ok: true };
+  },
+  sendRecovery(req) {
+    admin_(req);
+    const to = prop_(&#x27;RECOVERY_EMAIL&#x27;);
+    if (!to) throw new Error(&#x27;No recovery email saved yet. Add it in Settings → App lock.&#x27;);
+    const now = Date.now(), sent = JSON.parse(prop_(&#x27;RECOVERY_SENT&#x27;) || &#x27;[]&#x27;).filter(function (t) { return now - t &lt; 3600000; });
+    if (sent.length &gt;= 4) throw new Error(&#x27;Too many codes asked in the last hour. Please wait and try again.&#x27;);
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setProp_(&#x27;RECOVERY&#x27;, JSON.stringify({ h: sha_(code), exp: now + 15 * 60000, tries: 0 }));
+    sent.push(now); setProp_(&#x27;RECOVERY_SENT&#x27;, JSON.stringify(sent));
+    MailApp.sendEmail({
+      to: to,
+      subject: &#x27;Lalitha Presentation – your PIN recovery code &#x27; + code,
+      htmlBody: &#x27;&lt;div style=&quot;font-family:Arial,sans-serif;font-size:15px;color:#111&quot;&gt;&#x27; +
+        &#x27;&lt;p&gt;Your code to reset the Lalitha Presentation app PIN:&lt;/p&gt;&#x27; +
+        &#x27;&lt;p style=&quot;font-size:32px;font-weight:bold;letter-spacing:6px;color:#CF2030&quot;&gt;&#x27; + code + &#x27;&lt;/p&gt;&#x27; +
+        &#x27;&lt;p&gt;It works for 15 minutes. If you did not ask for this, someone tried to open your app. Your data is safe while they do not have this code.&lt;/p&gt;&lt;/div&gt;&#x27;
+    });
+    const u = to.split(&#x27;@&#x27;)[0], d = to.split(&#x27;@&#x27;)[1];
+    return { ok: true, to: u.slice(0, 2) + &#x27;•••&#x27; + u.slice(-2) + &#x27;@&#x27; + d };
+  },
+  checkRecovery(req) {
+    admin_(req);
+    const r = JSON.parse(prop_(&#x27;RECOVERY&#x27;) || &#x27;null&#x27;);
+    if (!r || Date.now() &gt; r.exp) throw new Error(&#x27;This code has expired. Tap Send a new code.&#x27;);
+    if (r.tries &gt;= 5) { PropertiesService.getScriptProperties().deleteProperty(&#x27;RECOVERY&#x27;); throw new Error(&#x27;Too many wrong codes. Tap Send a new code.&#x27;); }
+    if (sha_(String(req.code || &#x27;&#x27;)) !== r.h) { r.tries++; setProp_(&#x27;RECOVERY&#x27;, JSON.stringify(r)); Utilities.sleep(800); throw new Error(&#x27;Wrong code. Check the email and try again.&#x27;); }
+    PropertiesService.getScriptProperties().deleteProperty(&#x27;RECOVERY&#x27;);
+    return { ok: true };
+  },
+
   // Sync between laptops + weekly backups (admin only)
   saveState(req) {
     admin_(req);
@@ -212,6 +250,7 @@ const ACTIONS = {
 
 // ---------- helpers ----------
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return (&#x27;0&#x27; + (b &amp; 255).toString(16)).slice(-2); }).join(&#x27;&#x27;); }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
 function admin_(req) { const k = prop_(&#x27;ADMIN_KEY&#x27;); if (!k || req.adminKey !== k) throw new Error(&#x27;Admin key does not match. Reconnect in Lalitha Presentation → Settings → Team uploads.&#x27;); }
