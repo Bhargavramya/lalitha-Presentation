@@ -11,7 +11,17 @@ permissions:
   contents: write
 
 jobs:
+  # Makes the release tag (v + desktop/package.json version) if it is missing, so "Run workflow" just works
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          V="v$(node -p "require('./desktop/package.json').version")"
+          git fetch --tags
+          if ! git rev-parse "$V" >/dev/null 2>&1; then git tag "$V" && git push origin "$V"; fi
   build:
+    needs: tag
     strategy:
       fail-fast: false
       max-parallel: 1   # one at a time so both upload to the same release
