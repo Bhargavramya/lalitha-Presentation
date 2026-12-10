@@ -534,6 +534,51 @@ details[open] > summary::after { content: '−'; }
 .ft-maker img { width: 18px; height: 18px; }
 .sb-by { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .95em; font-weight: 600; color: var(--smuted, #6b7280); }
 .sb-by img { width: 26px; height: 26px; } .sb-by b { color: #E00000; font-weight: 800; }
+/* ---------- round table: keep everything high on the screen ---------- */
+.stg.raise > main, .stg.raise > .stg-main { flex: 0 1 auto !important; margin-bottom: auto; justify-content: flex-start; align-items: start; padding-top: 2px; }
+.stg.raise > .sb-main, .stg.raise > .mn-main, .stg.raise > .ts-main, .stg.raise > .cs-main, .stg.raise > .edu-main.edu-empty { align-items: center; }
+.stg.raise > .stg-main, .stg.raise > .edu-main, .stg.raise > .tp-main, .stg.raise > .vi-main, .stg.raise > .vq-main, .stg.raise > .mc-main { align-items: start; }
+.stg.raise .anth > .stg-head { order: -2; } .stg.raise .anth-sub { order: -1; margin: 0 56px 10px !important; }
+.stg.raise .anth-main { flex: 0 1 auto; margin-bottom: auto; align-items: start; }
+.stg.raise > .stg-head { padding-bottom: 6px; }
+/* testimonial photos bigger */
+.ts-ph .ph-inner { width: 250px; height: 300px; }
+.ts-row { gap: 56px; }
+
+/* ---------- moving corporate backgrounds ---------- */
+.stg > .stg-anim { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.stg-anim i { position: absolute; display: block; }
+/* waves */
+.ba-waves i { left: 0; right: 0; bottom: -2px; height: 170px; background: var(--brand); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='170' viewBox='0 0 1280 170'%3E%3Cpath d='M0 90 C 213 30, 427 150, 640 90 S 1067 30, 1280 90 V170 H0Z' fill='black'/%3E%3C/svg%3E") repeat-x 0 0 / 1280px 170px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='170' viewBox='0 0 1280 170'%3E%3Cpath d='M0 90 C 213 30, 427 150, 640 90 S 1067 30, 1280 90 V170 H0Z' fill='black'/%3E%3C/svg%3E") repeat-x 0 0 / 1280px 170px; animation: baWave 18s linear infinite; }
+.ba-waves i:nth-child(1) { opacity: .11; }
+.ba-waves i:nth-child(2) { opacity: .09; height: 130px; -webkit-mask-size: 900px 130px; mask-size: 900px 130px; animation-duration: 12s; animation-direction: reverse; }
+.ba-waves i:nth-child(3) { opacity: .07; height: 210px; -webkit-mask-size: 1600px 210px; mask-size: 1600px 210px; animation-duration: 26s; }
+@keyframes baWave { to { -webkit-mask-position: 1280px 0; mask-position: 1280px 0; } }
+/* soft glow */
+.ba-glow i { width: 520px; height: 520px; border-radius: 50%; background: var(--brand); filter: blur(90px); opacity: .16; animation: baGlow 16s ease-in-out infinite alternate; }
+.ba-glow i:nth-child(1) { left: -120px; top: -160px; }
+.ba-glow i:nth-child(2) { right: -160px; bottom: -200px; animation-duration: 20s; animation-delay: -6s; }
+.ba-glow i:nth-child(3) { left: 40%; top: 30%; width: 360px; height: 360px; background: #f59e0b; opacity: .06; animation-duration: 24s; }
+@keyframes baGlow { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(120px, 60px) scale(1.15); } 100% { transform: translate(-60px, 120px) scale(.95); } }
+/* floating dots */
+.ba-dots i { inset: -40px 0 0 0; background-image: radial-gradient(circle, var(--brand) 1.6px, transparent 2px); background-size: 46px 46px; opacity: .24; animation: baUp 22s linear infinite; -webkit-mask-image: linear-gradient(to top, #000, transparent 75%); mask-image: linear-gradient(to top, #000, transparent 75%); }
+.ba-dots i:nth-child(2) { background-size: 80px 80px; background-image: radial-gradient(circle, var(--brand) 2.6px, transparent 3px); opacity: .18; animation-duration: 34s; }
+.ba-dots i:nth-child(3) { display: none; }
+@keyframes baUp { to { background-position: 0 -460px; } }
+/* moving lines */
+.ba-lines i { inset: 0; background: repeating-linear-gradient(115deg, transparent 0 46px, var(--brand) 46px 47px); opacity: .12; animation: baSlide 14s linear infinite; background-size: 200% 200%; }
+.ba-lines i:nth-child(2) { background: repeating-linear-gradient(65deg, transparent 0 90px, var(--brand) 90px 91px); opacity: .09; animation-duration: 22s; animation-direction: reverse; background-size: 200% 200%; }
+.ba-lines i:nth-child(3) { display: none; }
+@keyframes baSlide { to { background-position: 100% 100%; } }
+/* corporate grid (perspective floor) */
+.ba-grid i:nth-child(1) { left: -50%; right: -50%; bottom: -10px; height: 300px; transform: perspective(380px) rotateX(62deg); transform-origin: bottom; background-image: linear-gradient(var(--brand) 1px, transparent 1px), linear-gradient(90deg, var(--brand) 1px, transparent 1px); background-size: 60px 60px; opacity: .24; animation: baGrid 6s linear infinite; -webkit-mask-image: linear-gradient(to top, #000 10%, transparent); mask-image: linear-gradient(to top, #000 10%, transparent); }
+.ba-grid i:nth-child(2), .ba-grid i:nth-child(3) { display: none; }
+@keyframes baGrid { to { background-position: 0 60px; } }
+/* rings */
+.ba-rings i { left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 2px solid var(--brand); opacity: 0; animation: baRing 9s ease-out infinite; }
+.ba-rings i:nth-child(2) { animation-delay: 3s; } .ba-rings i:nth-child(3) { animation-delay: 6s; }
+@keyframes baRing { 0% { transform: scale(.4); opacity: .26; } 100% { transform: scale(4.2); opacity: 0; } }
+.anim-off .stg-anim i, .stg.anim-off .stg-anim i { animation: none !important; }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -3004,7 +3049,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.5.0';
+const APP_VERSION = '4.6.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -3048,10 +3093,10 @@ const DEFAULT_SETTINGS = {
     fit: 'contain', bg: '#000000', autoplay: true, loop: false, startMuted: false, showPageNo: false,
     pointerColor: '#ff2d2d', pointerSize: 22, hideCursor: true
   },
-  projector: { letterbox: '#ffffff', fsHint: true },
+  projector: { letterbox: '#ffffff', fsHint: true, raise: true },
   operator: { sound: true },
   uploads: { api: '', adminKey: '', autoCheck: true, autoImport: true, visitorKey: '', visitorSince: 0 },
-  theme: { preset: 'bni', brand: '#CF2030', bg: '#ffffff', text: '#111827', muted: '#4b5563', card: '#F8FAFC', card2: '#ffffff', border: '#e5e7eb', dark: false, headFont: 'Inter', bodyFont: 'Inter', design: 'classic', bgs: {}, bgOpacity: 0.25 },
+  theme: { preset: 'bni', brand: '#CF2030', bg: '#ffffff', text: '#111827', muted: '#4b5563', card: '#F8FAFC', card2: '#ffffff', border: '#e5e7eb', dark: false, headFont: 'Inter', bodyFont: 'Inter', design: 'classic', bgs: {}, bgOpacity: 0.25, bgAnim: 'waves', bgAnimOn: 'titles' },
   customFields: [],
   // Default app PIN is 2020 (only its hash is here) and the recovery email. Change the PIN in Settings → App lock.
   sounds: { show: true, volume: 0.8, custom: [] },
@@ -4705,6 +4750,7 @@ const SETTINGS_SCHEMA = [
     ['media.pointerSize', 'Laser pointer size', 'range', { min: 10, max: 60, step: 2, unit: 'px' }]
   ]},
   { id: 'projector', title: 'Projector screen', icon: 'monitor', fields: [
+    ['projector.raise', 'Keep slides high on the screen (round table: far seats cannot see the bottom)', 'toggle'],
     ['projector.letterbox', 'Colour around the slide on non-wide screens', 'select', opt(['#ffffff', 'White'], ['#000000', 'Black'], ['#F8FAFC', 'Light grey'])],
     ['media.hideCursor', 'Hide the mouse on the projector', 'toggle'], ['projector.fsHint', 'Show "Press F for full screen" hint', 'toggle']
   ]},
@@ -6422,6 +6468,10 @@ function decorateStage(stg) {
   const t = TH();
   stg.classList.toggle('theme-dark', !!t.dark);
   stg.classList.add('design-' + (t.design || 'classic'));
+  stg.classList.toggle('raise', !!S().projector.raise);
+  const ba = t.bgAnim || 'none', titleSlide = !['member', 'visitor', 'media', 'custom', 'anthem'].includes(state.view);
+  if (ba !== 'none' && S().anim.level !== 'off' && (t.bgAnimOn === 'all' ? state.view !== 'media' : titleSlide))
+    stg.insertAdjacentHTML('afterbegin', `<div class="stg-anim ba-${ba}"><i></i><i></i><i></i></div>`);
   const type = bgTypeForView(state.view), src = type && (t.bgs || {})[type];
   if (src) stg.insertAdjacentHTML('afterbegin', `<img class="stg-bgimg" data-idb="${esc(src.replace(/^idb:/, ''))}" style="opacity:${+t.bgOpacity || 0.25}" alt="">`);
   hydrateIdbImages(stg);
@@ -6447,6 +6497,10 @@ function themeSettingsHTML() {
   return `<div class="space-y-4 text-sm">
     <div><div class="text-xs font-bold text-gray-600 mb-1.5">Colour theme</div><div class="grid grid-cols-3 gap-2">${THEME_PRESETS.map(([id, l, c]) => `<button onclick="applyThemePreset('${id}')" class="rounded-xl border-2 ${t.preset === id ? 'border-gray-900' : 'border-gray-200'} p-2 text-left" style="background:${c.bg}"><div class="h-2 rounded-full mb-1.5" style="background:${c.brand}"></div><div class="text-xs font-bold" style="color:${c.text}">${l}</div></button>`).join('')}</div></div>
     <div class="flex flex-wrap gap-4">${col('brand', 'Accent')}${col('bg', 'Background')}${col('text', 'Text')}${col('muted', 'Soft text')}${col('card', 'Boxes')}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><div class="text-xs font-bold text-gray-600 mb-1">Moving background</div>${sel('bgAnim', [['none', 'None'], ['waves', 'Waves'], ['glow', 'Soft glow'], ['dots', 'Floating dots'], ['lines', 'Moving lines'], ['grid', 'Corporate grid'], ['rings', 'Rings']], t.bgAnim || 'none')}</div>
+      <div><div class="text-xs font-bold text-gray-600 mb-1">Use it on</div>${sel('bgAnimOn', [['titles', 'Title slides (welcome, head table, topic…)'], ['all', 'All slides, members too']], t.bgAnimOn || 'titles')}</div>
+    </div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div><div class="text-xs font-bold text-gray-600 mb-1">Member slide design</div>${sel('design', [['classic', 'Classic (photo + details)'], ['bigphoto', 'Big photo'], ['card', 'Centred card']], t.design)}</div>
       <div><div class="text-xs font-bold text-gray-600 mb-1">Title font</div>${sel('headFont', FONT_CHOICES, t.headFont)}</div>
