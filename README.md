@@ -11,12 +11,3 @@ Everything is free: GitHub Pages hosting, plus Google Drive storage through your
 No passwords or keys are stored in this repo. The uploads admin key lives only on the laptop running the app.
 
 Shortcuts: → / Page Down = next, ← / Page Up = previous, Space = timer, B = standby, S = random speaker, P = pointer, + / − = zoom, . = black screen, F = full screen (on the projector).
-
-## Desktop apps (Mac & Windows)
-
-Download from the [Releases page](https://github.com/Bhargavramya/lalitha-Presentation/releases/latest):
-- **Mac:** `Lalitha-Presentation-x.y.z-Mac.dmg`. The first time, right-click the app → Open (or System Settings → Privacy & Security → Open Anyway).
-- **Windows:** `Lalitha-Presentation-Setup-x.y.z.exe`. If SmartScreen appears: More info → Run anyway.
-
-The desktop app loads this site, so every change pushed here reaches Mac, Windows and the web automatically.
-To release a new desktop build: bump `desktop/package.json` version and push a tag `vX.Y.Z` with the same number.
