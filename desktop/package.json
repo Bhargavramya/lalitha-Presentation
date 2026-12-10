@@ -1,7 +1,7 @@
 {
   "name": "lalitha-presentation",
   "productName": "Lalitha Presentation",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lalitha Presentation: BNI Nucleus meeting presenter for Mac and Windows",
   "author": "B. Bhargav",
   "license": "UNLICENSED",
@@ -12,7 +12,8 @@
     "pack": "electron-builder --dir --publish never"
   },
   "dependencies": {
-    "electron-updater": "6.8.11"
+    "electron-updater": "6.8.11",
+    "ws": "8.18.3"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -22,17 +23,51 @@
     "appId": "com.bbhargav.lalithapresentation",
     "productName": "Lalitha Presentation",
     "copyright": "B. Bhargav",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "offline.html", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lan.js",
+      "lan-remote.html",
+      "offline.html",
+      "package.json"
+    ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": [{ "target": "dmg", "arch": ["universal"] }, { "target": "zip", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false
     },
-    "dmg": { "artifactName": "Lalitha-Presentation-${version}-Mac.${ext}" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "dmg": {
+      "artifactName": "Lalitha-Presentation-${version}-Mac.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -40,7 +75,18 @@
       "shortcutName": "Lalitha Presentation",
       "artifactName": "Lalitha-Presentation-Setup-${version}.${ext}"
     },
-    "linux": { "target": ["dir"] },
-    "publish": [{ "provider": "github", "owner": "Bhargavramya", "repo": "lalitha-Presentation", "releaseType": "release" }]
+    "linux": {
+      "target": [
+        "dir"
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Bhargavramya",
+        "repo": "lalitha-Presentation",
+        "releaseType": "release"
+      }
+    ]
   }
 }

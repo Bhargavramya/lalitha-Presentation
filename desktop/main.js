@@ -3,6 +3,7 @@
 // Mac, Windows and the web at once. Works offline after the first run (service worker cache).
 const { app, BrowserWindow, screen, shell, Menu, dialog, ipcMain, net } = require('electron');
 const path = require('path');
+const lan = require('./lan');
 
 const APP_URL = process.env.LALITHA_URL || 'https://bhargavramya.github.io/lalitha-Presentation/index.html';
 const APP_ORIGIN = new URL(APP_URL).origin;
@@ -153,6 +154,10 @@ function buildMenu() {
 }
 
 ipcMain.handle('desktop:check-updates', () => checkForUpdates(true));
+ipcMain.handle('lan:start', () => lan.start(() => mainWin));
+ipcMain.handle('lan:stop', () => lan.stop());
+ipcMain.handle('lan:info', () => lan.info());
+ipcMain.handle('lan:reset', () => lan.resetCode());
 ipcMain.handle('desktop:retry', () => { if (mainWin) mainWin.loadURL(APP_URL); });
 
 app.whenReady().then(() => {
@@ -169,3 +174,4 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createMainWindow(); });
 });
 app.on('window-all-closed', () => { if (!IS_MAC) app.quit(); });
+app.on('before-quit', () => { try { lan.stop(); } catch (e) { } });

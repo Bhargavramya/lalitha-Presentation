@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#CF2030">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lalitha Remote</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #F8FAFC; color: #111827; font-family: -apple-system, 'Segoe UI', Inter, Arial, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  body { padding: env(safe-area-inset-top) 14px calc(14px + env(safe-area-inset-bottom)); }
+  input { -webkit-user-select: text; user-select: text; font-size: 16px; }
+  .bar { height: 5px; background: #CF2030; margin: 0 -14px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 8px; }
+  .brand { font-weight: 900; font-size: 15px; } .brand b { color: #CF2030; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; display: inline-block; margin-right: 6px; } .dot.on { background: #10b981; }
+  .conn { font-size: 12px; font-weight: 700; color: #6b7280; display: flex; align-items: center; }
+  .now { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 14px 16px; }
+  .now small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #CF2030; text-transform: uppercase; }
+  .now .t { font-size: 20px; font-weight: 900; margin-top: 2px; line-height: 1.2; }
+  .now .n { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .clock { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .clock span { font: 800 40px/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .clock span.warn { color: #d97706; } .clock span.over { color: #dc2626; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  button:active { transform: scale(.96); }
+  .big { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 12px 0; }
+  .big button { height: 96px; border-radius: 22px; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .prev { background: #fff; border: 1px solid #d1d5db !important; color: #111827; }
+  .next { background: #111827; color: #fff; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .row button { min-height: 56px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 12px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #374151; }
+  .row button.red { background: #CF2030; color: #fff; border-color: #CF2030; }
+  h3 { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9ca3af; margin: 18px 2px 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 700; color: #374151; min-height: 44px; }
+  .chips button.on { background: #CF2030; color: #fff; border-color: #CF2030; }
+  .search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid #d1d5db; margin-bottom: 8px; outline: none; }
+  .search:focus { border-color: #CF2030; }
+  .mem { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mem button { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 44px; }
+  .mem button.on { border: 2px solid #CF2030; }
+  .mem .ph { width: 46px; height: 54px; border-radius: 10px; background: #f3f4f6 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: #9ca3af; }
+  .mem .nm { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; }
+  .mem .done { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; margin-right: 3px; vertical-align: middle; }
+  .snd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .snd button { min-height: 58px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 800; color: #111827; }
+  .snd button:active { background: #fef2f2; border-color: #CF2030; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .off { position: fixed; inset: 0; background: rgba(248,250,252,.92); display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; font-weight: 700; color: #6b7280; }
+  .off.show { display: flex; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<header><div class="brand"><b>Lalitha</b> Remote</div><div class="conn"><span id="dot" class="dot"></span><span id="connTxt">Connecting…</span></div></header>
+
+<div class="now">
+  <small id="lbl">On the projector</small>
+  <div class="t" id="title">—</div>
+  <div class="n" id="next"></div>
+  <div class="clock"><span id="clock">00:30</span>
+    <div style="display:flex;gap:8px">
+      <button class="row-btn" id="tBtn" onclick="cmd('timer')" style="min-height:52px;padding:0 18px;border-radius:14px;background:#CF2030;color:#fff;font-weight:900;font-size:15px">Start</button>
+      <button onclick="cmd('reset')" style="min-height:52px;width:52px;border-radius:14px;background:#fff;border:1px solid #d1d5db" aria-label="Reset timer"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    </div></div>
+</div>
+
+<div class="big">
+  <button class="prev" onclick="cmd('prev')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+  <button class="next" onclick="cmd('next')">Next<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
+
+<div class="row">
+  <button onclick="cmd('standby')"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M5.6 6.6a9 9 0 1 0 12.8 0"/></svg>Welcome</button>
+  <button onclick="cmd('black')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 5l18 14"/></svg>Black</button>
+  <button onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
+  <button onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
+</div>
+
+<h3>Sounds</h3>
+<div class="snd" id="sounds"></div>
+
+<h3>Meeting steps</h3>
+<div class="chips" id="steps"></div>
+
+<h3>Members</h3>
+<input class="search" id="q" placeholder="Search a member…" oninput="paintMembers()" onfocus="this.select()">
+<div class="mem" id="members"></div>
+
+<div class="off" id="off"><div>Not connected to the laptop.<br><br>Check that the phone is on the same Wi-Fi, and that Lalitha Presentation is open on the laptop.</div></div>
+
+<script>
+  let ws = null, st = null, tick = null;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function vib(n) { try { navigator.vibrate && navigator.vibrate(n || 10); } catch (e) { } }
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=remote');
+    ws.onopen = () => { $('dot').classList.add('on'); $('connTxt').textContent = 'Connected'; $('off').classList.remove('show'); };
+    ws.onclose = () => { $('dot').classList.remove('on'); $('connTxt').textContent = 'Reconnecting…'; $('off').classList.add('show'); setTimeout(connect, 1500); };
+    ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.type === 'STATUS') { st = m; st.got = Date.now(); paint(); } } catch (x) { } };
+  }
+  function cmd(c, arg) { vib(); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'REMOTE', cmd: c, arg })); }
+  function fmt(s) { const neg = s < 0; s = Math.abs(Math.round(s)); return (neg ? '+' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function clockNow() { if (!st) return 0; return (st.remainingMs - (st.running ? Date.now() - st.got : 0)) / 1000; }
+  function paintClock() {
+    if (!st) return; const r = clockNow(), el = $('clock');
+    el.textContent = fmt(r < 0 ? r : Math.ceil(r)); el.className = r < 0 ? 'over' : r <= (st.warnAt || 10) ? 'warn' : '';
+  }
+  function paint() {
+    $('title').textContent = st.title || '—';
+    $('lbl').textContent = st.label || 'On the projector';
+    $('next').textContent = st.upNext ? 'Up next: ' + st.upNext : '';
+    $('tBtn').textContent = st.running ? 'Pause' : 'Start';
+    $('tBtn').style.background = st.running ? '#d97706' : '#CF2030';
+    $('steps').innerHTML = (st.steps || []).map(([id, l]) => `<button class="${st.step === id ? 'on' : ''}" onclick="cmd('step','${esc(id)}')">${esc(l)}</button>`).join('');
+    $('sounds').innerHTML = (st.sounds || []).map(([id, l]) => `<button onclick="cmd('sound','${esc(id)}')">${esc(l)}</button>`).join('');
+    paintMembers(); paintClock();
+  }
+  function paintMembers() {
+    if (!st) return; const q = $('q').value.trim().toLowerCase();
+    $('members').innerHTML = (st.members || []).filter(m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q)).map(m =>
+      `<button class="${st.memberId === m.id && st.view === 'member' ? 'on' : ''}" onclick="cmd('member','${esc(m.id)}')"><span class="ph" style="${m.photo ? `background-image:url('/app/${esc(m.photo)}')` : ''}">${m.photo ? '' : esc(m.ini)}</span><span class="nm">${m.done ? '<span class="done"></span>' : ''}${esc(m.name)}</span></button>`).join('');
+  }
+  setInterval(paintClock, 250);
+  connect();
+</script>
+</body>
+</html>
