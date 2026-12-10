@@ -3049,7 +3049,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.6.1';
+const APP_VERSION = '4.7.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -3079,8 +3079,8 @@ const DEFAULT_SETTINGS = {
   slide: {
     textSize: 100, photoSide: 'left', photoShape: 'rounded', photoSize: 'M', upperName: true,
     maxServices: 3, askLabel: 'SPECIFIC ASK', showStats: true, showMaker: true,
-    showPhoto: true, showLogo: true, showCaption: true, showCategory: true, showServices: true,
-    showContacts: true, showLocation: true, showAsk: true, showHeaderInfo: true, showLeader: true,
+    showPhoto: true, showLogo: true, showCaption: false, showCategory: true, showServices: true,
+    showContacts: true, showLocation: true, showAsk: true, showHeaderInfo: true, showLeader: false, headMeetingNo: false,
     showSlideNo: true, showFooter: true, showCorner: true, decor: true, qr: 'whatsapp', showProducts: true
   },
   standby: { showLeader: true, showTopic: true, showStrip: true, showMemberCount: true },
@@ -3096,7 +3096,7 @@ const DEFAULT_SETTINGS = {
   projector: { letterbox: '#ffffff', fsHint: true, raise: true },
   operator: { sound: true },
   uploads: { api: '', adminKey: '', autoCheck: true, autoImport: true, visitorKey: '', visitorSince: 0 },
-  theme: { preset: 'bni', brand: '#CF2030', bg: '#ffffff', text: '#111827', muted: '#4b5563', card: '#F8FAFC', card2: '#ffffff', border: '#e5e7eb', dark: false, headFont: 'Inter', bodyFont: 'Inter', design: 'classic', bgs: {}, bgOpacity: 0.25, bgAnim: 'waves', bgAnimOn: 'titles' },
+  theme: { preset: 'bni', brand: '#CF2030', bg: '#ffffff', text: '#111827', muted: '#4b5563', card: '#F8FAFC', card2: '#ffffff', border: '#e5e7eb', dark: false, headFont: 'Inter', bodyFont: 'Inter', design: 'classic', bgs: {}, bgOpacity: 0.25, bgAnim: 'waves', bgAnimOn: 'all' },
   customFields: [],
   // Default app PIN is 2020 (only its hash is here) and the recovery email. Change the PIN in Settings → App lock.
   sounds: { show: true, volume: 0.8, custom: [] },
@@ -3276,7 +3276,12 @@ function applySettingsFix(st) {
     st.settings.flow.skipSpoken = false;
     if (st.settings.flow.linkedFiles === 'next') st.settings.flow.linkedFiles = 'buttons';
   }
-  st.settingsRev = 4;
+  if ((st.settingsRev || 0) < 5) {
+    // the name is already big at the top; the meeting number is in the footer
+    st.settings.slide.showCaption = false; st.settings.slide.showLeader = false; st.settings.slide.headMeetingNo = false;
+    if (st.settings.theme) { st.settings.theme.bgAnimOn = 'all'; if (!st.settings.theme.bgAnim || st.settings.theme.bgAnim === 'none') st.settings.theme.bgAnim = 'waves'; }
+  }
+  st.settingsRev = 5;
   return st;
 }
 function loadState() {
@@ -3962,7 +3967,7 @@ function clockHTML() {
 function headerHTML(isVisitor) {
   const c = S().chapter, s = S().slide;
   return `<header class="stg-head">${brandHTML(44)}
-    <div class="stg-head-rr">${s.showHeaderInfo ? `<div class="stg-head-r"><div class="h1">${esc(state.view === 'visitor' ? 'VISITOR INTRODUCTION' : roundLabel())} • MEETING #${esc(c.meetingNo)}</div>
+    <div class="stg-head-rr">${s.showHeaderInfo ? `<div class="stg-head-r"><div class="h1">${esc(state.view === 'visitor' ? 'VISITOR INTRODUCTION' : roundLabel())}${s.headMeetingNo ? ` • MEETING #${esc(c.meetingNo)}` : ''}</div>
       ${s.showLeader ? `<div class="h2"><span class="live-dot js-live"></span><span>NETWORKING LEADER: ${esc(c.leader)}</span></div>` : ''}</div>` : ''}${badgeHTML(62)}</div>
   </header>`;
 }
@@ -4721,7 +4726,7 @@ const SETTINGS_SCHEMA = [
   { id: 'show', title: 'Show / hide on member slide', icon: 'eye', fields: [
     ['slide.showPhoto', 'Photo', 'toggle'], ['slide.showLogo', 'Company logo badge', 'toggle'], ['slide.showCaption', 'Name under the photo', 'toggle'],
     ['slide.showCategory', 'Category', 'toggle'], ['slide.showServices', 'Services list', 'toggle'], ['slide.showContacts', 'Phone & website', 'toggle'],
-    ['slide.showLocation', 'Location', 'toggle'], ['slide.showAsk', 'Referral ask card', 'toggle'], ['slide.showHeaderInfo', 'Meeting info in header', 'toggle'],
+    ['slide.showLocation', 'Location', 'toggle'], ['slide.showAsk', 'Referral ask card', 'toggle'], ['slide.showHeaderInfo', 'Round name at the top (e.g. 30 SEC PRESENTATION)', 'toggle'], ['slide.headMeetingNo', 'Meeting number at the top too (it is always in the footer)', 'toggle'],
     ['slide.showLeader', 'Networking leader in header', 'toggle'], ['slide.showSlideNo', 'Slide number', 'toggle'], ['slide.showFooter', 'Footer', 'toggle'],
     ['slide.showCorner', 'Red corner dot on photo', 'toggle'], ['slide.decor', 'Background shapes', 'toggle']
   ]},
@@ -5791,7 +5796,7 @@ function tagPillsHTML(tags, cls = 'tagpill') { return (tags || []).map(t => `<sp
 // ---------------------------- Slides ----------------------------
 function slideFrame(inner, right = '') {
   const c = S().chapter;
-  return `${bgHTML()}${topbarHTML()}<header class="stg-head">${brandHTML(44)}<div class="stg-head-rr"><div class="stg-head-r"><div class="h1">MEETING #${esc(c.meetingNo)}</div>${right}</div>${badgeHTML(62)}</div></header>${inner}${footerHTML('')}`;
+  return `${bgHTML()}${topbarHTML()}<header class="stg-head">${brandHTML(44)}<div class="stg-head-rr"><div class="stg-head-r">${S().slide.headMeetingNo ? `<div class="h1">MEETING #${esc(c.meetingNo)}</div>` : ''}${right}</div>${badgeHTML(62)}</div></header>${inner}${footerHTML('')}`;
 }
 function groupHTML(gid) {
   const g = ROLE_GROUPS.find(x => x.id === gid), list = groupEntries(gid), n = list.length;
