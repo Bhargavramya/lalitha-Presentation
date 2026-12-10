@@ -2989,7 +2989,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.4.0';
+const APP_VERSION = '4.4.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -4462,11 +4462,29 @@ function updateConn() {
 }
 function launchProjectorWindow() {
   const url = location.href.split('?')[0].split('#')[0] + '?stage=1';
-  // open first (a pop-up must open straight from the click), then move it to the second screen
+  // already open: bring it to the front instead of opening a second one
+  if (projWin && !projWin.closed) { try { projWin.focus(); } catch (e) { } return toast('Projector is already open'); }
+  if (window.lalithaDesktop) {
+    projWin = window.open(url, 'BNI_Nucleus_Vizag_Projector', 'width=1280,height=720');
+    return toast(projWin ? 'Projector is full screen on the HDMI screen' : 'Could not open the projector');
+  }
+  // Browser: if Chrome already has "manage windows" permission, open right on the second screen, full screen where allowed
+  if (window.getScreenDetails && navigator.permissions) {
+    navigator.permissions.query({ name: 'window-management' }).then(async p => {
+      if (p.state !== 'granted') throw 0;
+      const sd = await window.getScreenDetails();
+      const ext = sd.screens.find(s => s !== sd.currentScreen && !s.isPrimary) || sd.screens.find(s => s !== sd.currentScreen);
+      if (!ext) { openPlain(url); return showExtendHelp(); }
+      projWin = window.open(url, 'BNI_Nucleus_Vizag_Projector', `popup,fullscreen,left=${ext.availLeft},top=${ext.availTop},width=${ext.availWidth},height=${ext.availHeight}`);
+      if (!projWin) return toast('Pop-up blocked. Allow pop-ups for this page, or use Preview.', 6000);
+      toast(`Projector opened on ${ext.label || 'the second screen'}. If it is not full screen yet, click once on it (or press F).`, 6000);
+    }).catch(() => openPlain(url, true));
+  } else openPlain(url, true);
+}
+function openPlain(url, place) {
   projWin = window.open(url, 'BNI_Nucleus_Vizag_Projector', 'width=1280,height=720');
   if (!projWin) return toast('Pop-up blocked. Allow pop-ups for this page, or use Preview.', 6000);
-  if (window.lalithaDesktop) return toast('Projector opened on the HDMI screen');
-  placeOnSecondScreen(projWin);
+  if (place) placeOnSecondScreen(projWin);
 }
 async function placeOnSecondScreen(w) {
   try {
@@ -7976,8 +7994,8 @@ function render(opts = {}) {
     if (root.dataset.mode !== 'stage') {
       root.dataset.mode = 'stage';
       root.innerHTML = `<div id="stageHost" class="stage-host full"></div>
-        ${IS_STAGE ? (S().projector.fsHint ? `<div id="fsHintPill" class="fs-hint">Press <kbd>F</kbd> for full screen on the projector</div>` : '') : `<button onclick="exitPreview()" class="exit-prev">Exit preview (Esc)</button>`}`;
-      if (IS_STAGE) setTimeout(() => { const p = $('#fsHintPill'); if (p) p.style.opacity = '0'; }, 3500);
+        ${IS_STAGE ? (S().projector.fsHint && !window.lalithaDesktop ? `<div id="fsHintPill" class="fs-hint">Click anywhere (or press <kbd>F</kbd>) for full screen</div>` : '') : `<button onclick="exitPreview()" class="exit-prev">Exit preview (Esc)</button>`}`;
+      if (IS_STAGE) { const hide = () => { const p = $('#fsHintPill'); if (p) p.style.opacity = document.fullscreenElement ? '0' : '1'; }; document.addEventListener('fullscreenchange', hide); setTimeout(hide, 600); }
     }
     renderStage($('#stageHost'), false);
   } else {
@@ -8067,6 +8085,7 @@ function showUpdateBar() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
 // Projector window: first click anywhere makes it full screen
+if (IS_STAGE && !window.lalithaDesktop) setTimeout(() => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); }, 300);
 if (IS_STAGE) document.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); });
 
   </script>
