@@ -3135,7 +3135,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.14.0';
+const APP_VERSION = '4.14.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -4322,7 +4322,7 @@ class MediaView {
       const fit = Math.min(W / vp1.width, H / vp1.height);
       const shown = (this.el.getBoundingClientRect().width || W) / W;
       let dpr = Math.max(1, (window.devicePixelRatio || 1) * shown);
-      if (this.mini) dpr = Math.min(dpr, 1.5);
+      if (this.mini) dpr = Math.min(dpr, Math.max(2, window.devicePixelRatio || 1));
       dpr = Math.min(dpr, 4096 / (vp1.width * fit));
       const vp = pg.getViewport({ scale: fit * dpr });
       const cv = document.createElement('canvas'); cv.className = 'mv-canvas an-fade';
@@ -5228,14 +5228,14 @@ async function addMediaFiles(files, extra = {}) {
   return added;
 }
 async function buildMediaMeta(meta, file) {
-  if (meta.kind === 'image') { meta.thumb = await compressImage(file, 320, 'image/jpeg', 0.75); return; }
+  if (meta.kind === 'image') { meta.thumb = await compressImage(file, 640, 'image/jpeg', 0.82); return; }
   if (meta.kind === 'video') {
     await new Promise(res => {
       const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
       const url = URL.createObjectURL(file); let done = false;
       const fin = () => { if (done) return; done = true; URL.revokeObjectURL(url); res(); };
       v.onloadedmetadata = () => { meta.duration = isFinite(v.duration) ? v.duration : 0; v.currentTime = Math.min(1, (v.duration || 2) / 3); };
-      v.onseeked = () => { try { const c = document.createElement('canvas'); const s = 320 / (v.videoWidth || 320); c.width = 320; c.height = Math.round((v.videoHeight || 180) * s); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); meta.thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) { } fin(); };
+      v.onseeked = () => { try { const c = document.createElement('canvas'); const s = 640 / (v.videoWidth || 640); c.width = 640; c.height = Math.round((v.videoHeight || 180) * s); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); meta.thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) { } fin(); };
       v.onerror = () => { toast('Heads up: this video may not play here. MP4 (H.264) is safest.', 6000); fin(); };
       setTimeout(fin, 8000); v.src = url;
     });
@@ -5246,7 +5246,7 @@ async function buildMediaMeta(meta, file) {
     const base = location.protocol.startsWith('http') ? location.href.split('?')[0].split('#')[0].replace(/[^/]*$/, '') : 'https://bhargavramya.github.io/lalitha-Presentation/';
     const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), standardFontDataUrl: base + 'pdfjs/standard_fonts/', cMapUrl: base + 'pdfjs/cmaps/', cMapPacked: true, useSystemFonts: true, isEvalSupported: false }).promise;
     meta.pages = doc.numPages;
-    const pg = await doc.getPage(1); const vp1 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: 320 / vp1.width });
+    const pg = await doc.getPage(1); const vp1 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: 640 / vp1.width });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     meta.thumb = c.toDataURL('image/jpeg', 0.75); doc.destroy(); return;
@@ -6360,7 +6360,8 @@ function fitSlideCanvas() {
   const box = $('#seStageBox'), wrap = $('#seStageWrap'), c = $('#seCanvas'); if (!box || !c) return;
   const W = wrap.clientWidth - 40, H = wrap.clientHeight - 40;
   const w = Math.min(W, H * 16 / 9); box.style.width = w + 'px'; box.style.height = (w * 9 / 16) + 'px';
-  c.style.transform = `scale(${w / 1280})`;
+  // zoom keeps the editor text sharp (a stretched picture would blur)
+  if (CSS.supports && CSS.supports('zoom', '2')) { c.style.transform = 'none'; c.style.zoom = w / 1280; } else c.style.transform = `scale(${w / 1280})`;
 }
 window.addEventListener('resize', () => { if ($('#slideMaker')) fitSlideCanvas(); });
 
