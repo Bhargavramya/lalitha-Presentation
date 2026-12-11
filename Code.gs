@@ -63,7 +63,7 @@ const ACTIONS = {
 
   // Upload page: start a resumable upload into the Drive folder.
   start(req) {
-    pin_(req);
+    const owner = !!req.adminKey; if (owner) admin_(req); else pin_(req); // the laptop saves its own files with the admin key
     const size = Number(req.size);
     if (!req.fileName || !(size > 0)) throw new Error('Missing file details.');
     const meta = {
@@ -71,7 +71,8 @@ const ACTIONS = {
       purpose: String(req.purpose || 'other').slice(0, 20), note: String(req.note || '').slice(0, 300),
       meetingNo: String(req.meetingNo || '').slice(0, 10)
     };
-    const body = { name: String(req.fileName).slice(0, 200), parents: [folder_().getId()], description: JSON.stringify(meta), mimeType: req.mimeType || 'application/octet-stream' };
+    if (owner) meta.key = String(req.key || '').slice(0, 60);
+    const body = { name: String(req.fileName).slice(0, 200), parents: [(owner ? filesFolder_() : folder_()).getId()], description: JSON.stringify(meta), mimeType: req.mimeType || 'application/octet-stream' };
     const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size', {
       method: 'post', contentType: 'application/json; charset=UTF-8', payload: JSON.stringify(body), muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': req.mimeType || 'application/octet-stream', 'X-Upload-Content-Length': String(size) }
@@ -84,7 +85,7 @@ const ACTIONS = {
 
   // Upload page: send one piece of the file (base64).
   chunk(req) {
-    pin_(req);
+    if (req.adminKey) admin_(req); else pin_(req);
     if (!/^https:\/\/www\.googleapis\.com\/upload\/drive\//.test(req.session || '')) throw new Error('Bad upload session.');
     const bytes = Utilities.base64Decode(req.data || '');
     if (bytes.length > CHUNK_MAX) throw new Error('Piece too large.');
@@ -406,9 +407,14 @@ function folder_() {
   return f;
 }
 function inFolder_(file) {
-  const fid = folder_().getId(), ps = file.getParents();
-  while (ps.hasNext()) if (ps.next().getId() === fid) return true;
+  const ids = [folder_().getId(), filesFolder_().getId()], ps = file.getParents();
+  while (ps.hasNext()) if (ids.indexOf(ps.next().getId()) >= 0) return true;
   return false;
+}
+// the laptop's own files (PPT, PDF, videos, music…) saved to Drive: BNI Nucleus Uploads → _app → files
+function filesFolder_() {
+  const s = sysFolder_(), it = s.getFoldersByName('files');
+  return it.hasNext() ? it.next() : s.createFolder('files');
 }
 // Run this once from the editor if Google does not ask for permission on deploy.
 function authorize() { folder_(); UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }); }
