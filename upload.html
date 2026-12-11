@@ -109,6 +109,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const API = decodeURIComponent((location.hash.match(/api=([^&]+)/) || [])[1] || '');
+  const ONLY = ((location.hash.match(/[#&]only=([a-z]+)/) || [])[1] || ''); // profile link or presentation link
   const ME = decodeURIComponent((location.hash.match(/[#&]m=([^&]+)/) || [])[1] || ''); // personal member link
   const CHUNK = 4 * 1024 * 1024;
   const store = { get: k => { try { return localStorage.getItem('bni_up_' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('bni_up_' + k, v); } catch (e) { } } };
@@ -139,7 +140,11 @@
     sel.innerHTML = `<option value="">Select your name…</option>` + (info.roster || []).map(r => `<option value="${esc(r.id)}" ${r.id === last ? 'selected' : ''}>${esc(r.name)}${r.business ? ' — ' + esc(r.business) : ''}</option>`).join('') + `<option value="__other">Someone else (visitor / guest)</option>`;
     const fm = m.featureMin || 8;
     const P = [['feature', `${fm}-min feature presentation`], ['weekly', 'Weekly presentation'], ['video', 'Video to play'], ['photos', 'Photos to show'], ['profile', 'My slide details (logo, ask)'], ['other', 'Something else']];
-    $('#purposes').innerHTML = P.map(([k, l]) => `<button type="button" data-p="${k}" class="min-h-[48px] px-3 py-2 rounded-xl border-2 text-sm font-bold text-left">${l}</button>`).join('');
+    const PP = ONLY === 'profile' ? P.filter(x => x[0] === 'profile') : ONLY === 'files' ? P.filter(x => x[0] !== 'profile') : P;
+    if (ONLY === 'profile') { purpose = 'profile'; document.querySelector('#stepForm h1').textContent = 'Update your slide'; }
+    if (ONLY === 'files') { document.querySelector('#stepForm h1').textContent = 'Send your presentation'; }
+    $('#purposes').closest('div').classList.toggle('hidden', ONLY === 'profile');
+    $('#purposes').innerHTML = PP.map(([k, l]) => `<button type="button" data-p="${k}" class="min-h-[48px] px-3 py-2 rounded-xl border-2 text-sm font-bold text-left">${l}</button>`).join('');
     $('#pfExtra').innerHTML = ((info.meeting || {}).customFields || []).map(f => `<div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">${esc(f.label)}</label><input data-xf="${esc(f.id)}" class="mt-1 w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-[#CF2030] focus:outline-none"></div>`).join('');
     const mine = ME && (info.roster || []).find(r => r.id === ME);
     if (mine) { sel.value = ME; store.set('who', ME); sel.disabled = true; $('#meetingLine').textContent = `Hi ${mine.name}! ` + $('#meetingLine').textContent; }
