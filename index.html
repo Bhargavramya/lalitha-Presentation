@@ -3133,7 +3133,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.11.1';
+const APP_VERSION = '4.12.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -5423,7 +5423,7 @@ function uploadPageURL() {
 function rosterPayload() {
   const c = S().chapter;
   if (!S().uploads.visitorKey) S().uploads.visitorKey = randomKey().slice(0, 16);
-  return { visitorKey: S().uploads.visitorKey, roster: state.members.map(m => ({ id: m.id, name: m.name, business: m.business, tagline: m.tagline || '', phone: m.phone || '', email: m.email || '', website: m.website || '', social: m.social || '', services: m.services || [], ask: m.ask || '', extra: m.extra || {} })), meeting: { name: c.name, city: c.city, no: c.meetingNo, day: c.day, time: c.time, featureMin: +S().timer.featureMin || 8, customFields: (S().customFields || []).map(f => ({ id: f.id, label: f.label })) } };
+  return { visitorKey: S().uploads.visitorKey, roster: state.members.map(m => ({ id: m.id, name: m.name, business: m.business, tagline: m.tagline || '', phone: m.phone || '', email: m.email || '', website: m.website || '', social: m.social || '', bday: m.bday || '', anniv: m.anniv || '', services: m.services || [], ask: m.ask || '', extra: m.extra || {} })), meeting: { name: c.name, city: c.city, no: c.meetingNo, day: c.day, time: c.time, featureMin: +S().timer.featureMin || 8, customFields: (S().customFields || []).map(f => ({ id: f.id, label: f.label })) } };
 }
 let lastRosterSig = '';
 async function pushRoster(force) {
@@ -5458,6 +5458,7 @@ function uploadsPanelHTML() {
       <div class="flex flex-wrap gap-1.5">
         <button onclick="copyUploadLink()" class="${BTN_LIGHT}">${ic('copy')} Copy upload link</button>
         <button onclick="shareUploadLink()" class="${BTN_LIGHT}">${ic('link')} Share on WhatsApp</button>
+        <button onclick="openMemberLinksSheet()" class="${BTN_RED}">${ic('users')} Member links</button>
         <button onclick="refreshUploads()" class="${BTN_DARK}">${ic('refresh')} Refresh</button>
         ${fresh.length > 1 ? `<button onclick="importAllUploads()" class="${BTN_RED}">${ic('download')} Import all new (${fresh.length})</button>` : ''}
       </div>
@@ -5484,7 +5485,7 @@ function uploadsPanelHTML() {
     }).join('') : `<div class="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">${uploadsBusy ? 'Loading…' : 'No uploads yet. Share the upload link with your team.'}</div>`}
     </div>`;
 }
-const purposeLabel = p => ({ profile: 'Slide details', feature: `${S().timer.featureMin}-min feature presentation`, weekly: 'Weekly presentation', video: 'Video', other: 'Other' })[p] || 'Upload';
+const purposeLabel = p => ({ profile: 'Slide details', feature: `${S().timer.featureMin}-min feature presentation`, weekly: 'Weekly presentation', video: 'Video', photos: 'Photos to show', other: 'Other' })[p] || 'Upload';
 function guessKind(name, mime = '') {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (ext === 'pdf') return 'pdf'; if (ext === 'pptx' || ext === 'ppsx') return 'pptx';
@@ -5602,7 +5603,7 @@ async function reviewProfile(id) {
       <div class="flex gap-4">${p.photo ? `<div class="text-center"><img src="${p.photo}" class="h-24 rounded-lg object-cover"><div class="text-[11px] text-gray-500 mt-1">New photo</div></div>` : ''}${p.logo ? `<div class="text-center"><img src="${p.logo}" class="h-24 object-contain"><div class="text-[11px] text-gray-500 mt-1">New logo</div></div>` : ''}</div>
       <table class="w-full"><thead><tr><th></th><th class="text-left text-[11px] text-gray-400 font-bold">Now</th><th class="text-left text-[11px] text-gray-400 font-bold">New</th></tr></thead><tbody>
         ${row('Tagline', m?.tagline, p.tagline)}${row('Phone', m?.phone, p.phone)}${row('Email', m?.email, p.email)}${row('Website', m?.website, p.website)}${row('Social', m?.social, p.social)}
-        ${row('Services', (m?.services || []).join(', '), (p.services || []).join(', '))}${row('Specific ask', m?.ask, p.ask)}
+        ${row('Services', (m?.services || []).join(', '), (p.services || []).join(', '))}${row('Specific ask', m?.ask, p.ask)}${row('Birthday', m?.bday, p.bday)}${row('Anniversary', m?.anniv, p.anniv)}
         ${(S().customFields || []).map(f => row(f.label, (m?.extra || {})[f.id], (p.extra || {})[f.id])).join('')}${row('Product photos', (m?.products || []).length ? (m.products.length + ' photos') : '', (p.products || []).length ? p.products.length + ' new photos' : '')}
       </tbody></table>
       <div class="flex justify-end gap-2 pt-2 border-t border-gray-100"><button onclick="closeSheet()" class="${BTN_LIGHT}">Not now</button><button onclick="applyProfile()" class="${BTN_RED}">${ic('check')} Apply to slide</button></div>
@@ -5613,6 +5614,7 @@ function applyProfile() {
   const m = state.members.find(x => x.id === $('#pfTarget').value); if (!m) return;
   const p = pp.p;
   ['tagline', 'phone', 'email', 'website', 'social', 'ask'].forEach(k => { if (p[k]) m[k] = String(p[k]).slice(0, 400); });
+  ['bday', 'anniv'].forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(p[k] || '')) m[k] = p[k]; });
   if (Array.isArray(p.services) && p.services.length) m.services = p.services.map(s => String(s).slice(0, 120)).slice(0, 3);
   if (/^data:image\//.test(p.photo || '')) m.photo = p.photo;
   if (/^data:image\//.test(p.logo || '')) m.logo = p.logo;
@@ -5626,6 +5628,42 @@ async function applyProducts(m, list) {
   const out = [];
   for (const u of list.slice(0, 4)) { if (!/^data:image\//.test(u)) continue; const key = uid('slimg_'); await idbPut(key, await dataURLToBlob(u)); out.push('idb:' + key); }
   if (out.length) { m.products = out; state.animKey++; saveAndSync(); render(); }
+}
+
+// ---------- personal member links: their name is already filled in on the upload page ----------
+const memberUploadURL = id => uploadPageURL() + '&m=' + encodeURIComponent(id);
+function waPhone(ph) { let d = String(ph || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d.length >= 11 ? d : ''; }
+function memberLinkMsg(m) {
+  const c = S().chapter, fm = +S().timer.featureMin || 8;
+  return `Hi ${m.name}, this is your own upload link for ${chapterLabel()} meeting #${c.meetingNo}.\nSend your slide details (photo, logo, ask), your ${fm}-min presentation, or photos to show:\n${memberUploadURL(m.id)}\n\nYou need the chapter PIN the first time.`;
+}
+function sendMemberLink(id) {
+  const m = state.members.find(x => x.id === id); if (!m) return;
+  const ph = waPhone(m.phone);
+  window.open(`https://wa.me/${ph}?text=` + encodeURIComponent(memberLinkMsg(m)), '_blank');
+  state.linkSent = { ...(state.linkSent || {}), [id]: Date.now() }; saveSoon(); paintMemberLinks();
+}
+function copyMemberLink(id) { const m = state.members.find(x => x.id === id); if (m) copyLink(memberUploadURL(m.id)); }
+function openMemberLinksSheet() {
+  if (!upReady()) { toast('Connect Team uploads (your Google script) first'); return openSettings('uploads'); }
+  openSheet(`${sheetHead('Member upload links', 'Each member gets their own link with their name already filled in')}
+    <div class="p-5 space-y-3 overflow-y-auto">
+      <div class="text-xs text-gray-600 rounded-xl bg-gray-50 border border-gray-200 p-3">They can send their <b>slide details</b> (photo, logo, ask, birthday), the <b>${+S().timer.featureMin || 8}-min presentation</b>, a <b>video</b> or <b>photos to show</b>. Files land in Team uploads and are linked to that member, so <b>Next</b> opens them right after their slide. They type the chapter PIN once per phone.</div>
+      <input oninput="paintMemberLinks(this.value)" placeholder="Search member…" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-[16px] sm:text-sm">
+      <div id="memberLinks" class="divide-y divide-gray-100"></div>
+    </div>`, { wide: true });
+  paintMemberLinks();
+}
+let mlQuery = '';
+function paintMemberLinks(q) {
+  if (q !== undefined) mlQuery = q.toLowerCase();
+  const box = $('#memberLinks'); if (!box) return;
+  const sent = state.linkSent || {};
+  box.innerHTML = state.members.filter(m => !mlQuery || (m.name + ' ' + m.business).toLowerCase().includes(mlQuery)).map(m => `<div class="flex items-center gap-3 py-2">
+      <div class="w-9 h-9 rounded-full overflow-hidden bg-gray-100 shrink-0">${m.photo ? `<img src="${m.photo}" class="w-full h-full object-cover" alt="">` : ''}</div>
+      <div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${esc(m.name)}</div><div class="text-[11px] text-gray-500 truncate">${esc(m.phone || 'No phone saved')}${sent[m.id] ? ' • <span class="text-emerald-700 font-semibold">Sent ' + esc(fmtDay(sent[m.id])) + '</span>' : ''}</div></div>
+      <button onclick="sendMemberLink('${m.id}')" class="${B} px-3 py-2 text-xs bg-[#25D366] hover:bg-[#1ebe57] text-white">${ic('send')} WhatsApp</button>
+      <button onclick="copyMemberLink('${m.id}')" class="${BTN_LIGHT}" aria-label="Copy link">${ic('copy')}</button></div>`).join('') || '<div class="text-sm text-gray-400 py-4 text-center">No member found</div>';
 }
 
 // =========================================================================
@@ -8617,6 +8655,7 @@ function opHeaderHTML() {
         <div class="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-xl shadow-xl p-1.5 z-40">
           ${item('openStepsSheet()', 'edit', 'Add / remove meeting slides')}
           ${item('openLanSheet()', 'monitor', 'Phone remote & Wi-Fi projector')}
+          ${item('openMemberLinksSheet()', 'link', 'Member upload links')}
           ${item('openDrawSheet()', 'trophy', 'Lucky draw')}
           ${item('openPollSheet()', 'chart', 'Quick poll')}
           ${item("showStep('celebrate')", 'gift', 'Birthdays & anniversaries')}

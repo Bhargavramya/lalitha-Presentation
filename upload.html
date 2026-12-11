@@ -71,6 +71,10 @@
             <div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">Instagram / social</label><input id="pfSocial" class="mt-1 w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-[#CF2030] focus:outline-none" placeholder="@yourbusiness"></div>
           </div>
           <div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">Services (one per line, up to 3)</label><textarea id="pfServices" rows="3" class="mt-1 w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-[#CF2030] focus:outline-none"></textarea></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">Birthday</label><input id="pfBday" type="date" class="mt-1 w-full px-3 py-3 rounded-xl border border-gray-300 bg-white focus:border-[#CF2030] focus:outline-none"></div>
+            <div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">BNI / business anniversary</label><input id="pfAnniv" type="date" class="mt-1 w-full px-3 py-3 rounded-xl border border-gray-300 bg-white focus:border-[#CF2030] focus:outline-none"></div>
+          </div>
           <div id="pfExtra" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
           <div><div class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Product / work photos (up to 4)</div><div id="pfProducts" class="flex flex-wrap gap-2"></div></div>
           <div><label class="text-xs font-bold uppercase tracking-wider text-[#CF2030]">Specific ask</label><textarea id="pfAsk" rows="2" class="mt-1 w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-[#CF2030] focus:outline-none" placeholder="Who would be a good referral for you?"></textarea></div>
@@ -105,6 +109,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const API = decodeURIComponent((location.hash.match(/api=([^&]+)/) || [])[1] || '');
+  const ME = decodeURIComponent((location.hash.match(/[#&]m=([^&]+)/) || [])[1] || ''); // personal member link
   const CHUNK = 4 * 1024 * 1024;
   const store = { get: k => { try { return localStorage.getItem('bni_up_' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem('bni_up_' + k, v); } catch (e) { } } };
   let pin = store.get('pin'), info = null, files = [], purpose = 'feature', busy = false;
@@ -133,16 +138,18 @@
     const sel = $('#who'), last = store.get('who');
     sel.innerHTML = `<option value="">Select your name…</option>` + (info.roster || []).map(r => `<option value="${esc(r.id)}" ${r.id === last ? 'selected' : ''}>${esc(r.name)}${r.business ? ' — ' + esc(r.business) : ''}</option>`).join('') + `<option value="__other">Someone else (visitor / guest)</option>`;
     const fm = m.featureMin || 8;
-    const P = [['feature', `${fm}-min feature presentation`], ['weekly', 'Weekly presentation'], ['video', 'Video to play'], ['profile', 'My slide details (logo, ask)'], ['other', 'Something else']];
+    const P = [['feature', `${fm}-min feature presentation`], ['weekly', 'Weekly presentation'], ['video', 'Video to play'], ['photos', 'Photos to show'], ['profile', 'My slide details (logo, ask)'], ['other', 'Something else']];
     $('#purposes').innerHTML = P.map(([k, l]) => `<button type="button" data-p="${k}" class="min-h-[48px] px-3 py-2 rounded-xl border-2 text-sm font-bold text-left">${l}</button>`).join('');
     $('#pfExtra').innerHTML = ((info.meeting || {}).customFields || []).map(f => `<div><label class="text-xs font-bold uppercase tracking-wider text-gray-600">${esc(f.label)}</label><input data-xf="${esc(f.id)}" class="mt-1 w-full px-3.5 py-3 rounded-xl border border-gray-300 focus:border-[#CF2030] focus:outline-none"></div>`).join('');
+    const mine = ME && (info.roster || []).find(r => r.id === ME);
+    if (mine) { sel.value = ME; store.set('who', ME); sel.disabled = true; $('#meetingLine').textContent = `Hi ${mine.name}! ` + $('#meetingLine').textContent; }
     paintProducts(); paintPurpose(); prefill(); show('stepForm');
   }
   function prefill() {
     const r = (info && info.roster || []).find(x => x.id === $('#who').value); if (!r) return;
     const set = (id, v) => { const el = $('#' + id); if (el && !el.dataset.touched) el.value = v || ''; };
     set('pfTagline', r.tagline); set('pfPhone', r.phone); set('pfEmail', r.email); set('pfWebsite', r.website); set('pfSocial', r.social);
-    set('pfServices', (r.services || []).join('\n')); set('pfAsk', r.ask);
+    set('pfServices', (r.services || []).join('\n')); set('pfAsk', r.ask); set('pfBday', r.bday); set('pfAnniv', r.anniv);
     document.querySelectorAll('[data-xf]').forEach(el => { if (!el.dataset.touched) el.value = (r.extra || {})[el.dataset.xf] || ''; });
   }
   document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#profileBox')) e.target.dataset.touched = '1'; });
@@ -220,7 +227,7 @@
       if (purpose === 'profile') {
         const v = id => $('#' + id).value.trim();
         const extra = {}; document.querySelectorAll('[data-xf]').forEach(el => { if (el.value.trim()) extra[el.dataset.xf] = el.value.trim(); });
-        const data = { type: 'bni-profile', version: 2, memberId: who.id, name: who.name, sentAt: Date.now(), tagline: v('pfTagline'), phone: v('pfPhone'), email: v('pfEmail'), website: v('pfWebsite'), social: v('pfSocial'), services: v('pfServices').split(/\n/).map(s => s.trim()).filter(Boolean).slice(0, 3), ask: v('pfAsk'), logo: pfLogo, photo: pfPhoto, extra, products: pfProducts };
+        const data = { type: 'bni-profile', version: 2, memberId: who.id, name: who.name, sentAt: Date.now(), tagline: v('pfTagline'), phone: v('pfPhone'), email: v('pfEmail'), website: v('pfWebsite'), social: v('pfSocial'), services: v('pfServices').split(/\n/).map(s => s.trim()).filter(Boolean).slice(0, 3), ask: v('pfAsk'), bday: v('pfBday'), anniv: v('pfAnniv'), logo: pfLogo, photo: pfPhoto, extra, products: pfProducts };
         const f = new File([JSON.stringify(data)], `Slide details - ${who.name}.json`, { type: 'application/json' });
         const x = { file: f, err: '' }; files = [x];
         await uploadOne(x, who);
