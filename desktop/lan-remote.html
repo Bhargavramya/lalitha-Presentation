@@ -106,15 +106,15 @@
   <div class="row">
     <button onclick="cmd('standby')"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M5.6 6.6a9 9 0 1 0 12.8 0"/></svg>Welcome</button>
     <button id="blackBtn" onclick="cmd('black')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 5l18 14"/></svg>Black</button>
-    <button onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
-    <button onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
+    <button data-step="anthem" onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
+    <button data-step="logo" onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
     <button onclick="cmd('intro')"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg>Opening</button>
     <button onclick="cmd('summary')"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>Thank you</button>
     <button onclick="cmd('draw')"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Lucky draw</button>
-    <button onclick="cmd('celebrate')"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/></svg>Birthdays</button>
-    <button onclick="cmd('pollclose')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Close poll</button>
+    <button data-step="celebrate" onclick="cmd('celebrate')"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/></svg>Birthdays</button>
+    <button data-when="pollOpen" onclick="cmd('pollclose')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Close poll</button>
     <button onclick="cmd('replay')"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay</button>
-    <button onclick="cmd('zoom','reset')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Fit zoom</button>
+    <button data-when="zoomed" onclick="cmd('zoom','reset')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Fit zoom</button>
   </div>
   <h3>Meeting steps</h3>
   <div class="chips" id="steps"></div>
@@ -229,6 +229,10 @@
     $('rounds').innerHTML = (st.rounds || []).map(([id, l]) => `<button class="${st.round === id ? 'on' : ''}" onclick="cmd('round','${esc(id)}')">${esc(l)}</button>`).join('');
     $('autoSw').classList.toggle('on', !!st.autoStart);
     $('blackBtn').classList.toggle('on', !!st.black);
+    // each button shows once: a slide that is a meeting step is only in Meeting steps; poll/zoom buttons only when needed
+    const stepIds = (st.steps || []).map(s => s[0]);
+    document.querySelectorAll('[data-step]').forEach(b => { b.style.display = stepIds.includes(b.dataset.step) ? 'none' : ''; });
+    document.querySelectorAll('[data-when]').forEach(b => { b.style.display = st[b.dataset.when] ? '' : 'none'; });
     $('steps').innerHTML = (st.steps || []).map(([id, l]) => `<button class="${st.step === id ? 'on' : ''}" onclick="cmd('step','${esc(id)}')">${esc(l)}</button>`).join('');
     // what is on screen decides the extra controls
     let c = '';

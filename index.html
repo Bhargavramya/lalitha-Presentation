@@ -3152,7 +3152,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.15.0';
+const APP_VERSION = '4.15.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -4659,11 +4659,6 @@ function opToolsHTML() {
       </div>
       <button onclick="toggleBlack()" title="Black screen [.]" class="${BTN} border ${state.black ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}">${ic('black')} Black</button>
       <button onclick="replaySlideAnimation()" title="Replay entrance animation" class="${BTN_LIGHT}">${ic('replay')} Replay</button>
-    </div>
-    <div class="flex flex-wrap items-center gap-1.5 mt-2">
-      <button onclick="openDrawSheet()" class="${BTN_LIGHT}">${ic('trophy')} Lucky draw</button>
-      <button onclick="openPollSheet()" class="${BTN_LIGHT}">${ic('chart')} Quick poll</button>
-      <button onclick="showStep('celebrate')" class="${BTN_LIGHT}">${ic('gift')} Birthdays</button>
     </div>
     ${memberQRToolsHTML()}
     <div class="text-[11px] text-gray-400 mt-2 leading-snug">Scroll on the preview to zoom, drag to move, double-click to reset.</div>`;
@@ -7892,6 +7887,7 @@ function lanStatus() {
     people: (state.people || []).map(p => ({ id: p.id, name: p.name, role: p.role, ini: getInitials(p.name), photo: ph(p.photo) })),
     testimonials: (state.testimonials || []).map(t => { const a = personById(t.fromId), b = personById(t.toId); return (a ? a.name : '?') + ' → ' + (b ? b.name : '?'); }),
     members: state.members.map(m => ({ id: m.id, name: m.name, business: m.business, done: m.status === 'spoken', absent: m.status === 'absent', ini: getInitials(m.name), photo: ph(m.photo) })),
+    pollOpen: !!(state.poll && state.poll.open && state.view === 'poll'), zoomed: !!(state.zoom && state.zoom.z > 1),
     canUpload: HAS_LAN
   };
 }
@@ -8631,13 +8627,14 @@ if (!IS_STAGE) setTimeout(() => { if (liveOn()) livePoll(); }, 3500);
 // =========================================================================
 // MORE: a big-icon popup (easy to pick on the laptop) + MEMBER QR links (profile link, presentation link)
 // =========================================================================
+// a slide that is a meeting step is reached from the step bar, so it is not repeated here
+const isStep = id => allSteps().some(s => s[0] === id);
 function moreGroups() {
   const newUp = uploadsList.filter(f => !state.imported[f.id]).length;
   const live = state.liveShare && state.liveShare.on;
   return [
     ['Meeting', [
-      ['openStepsSheet()', 'edit', 'Meeting slides', 'Add / remove'],
-      ['showLogoSlide()', 'star', 'BNI slide'],
+      ...(isStep('logo') ? [] : [['showLogoSlide()', 'star', 'BNI slide']]),
       ['showStandby()', 'standby', 'Welcome slide'],
       ['showSummarySlide()', 'star', 'Thank-you slide'],
       ["playFx('intro')", 'play', 'Opening animation'],
@@ -8647,22 +8644,20 @@ function moreGroups() {
     ['Fun & engage', [
       ['openDrawSheet()', 'trophy', 'Lucky draw'],
       ['openPollSheet()', 'chart', 'Quick poll'],
-      ["showStep('celebrate')", 'gift', 'Birthdays', celebrations().length ? celebrations().length + ' this week' : ''],
+      ...(isStep('celebrate') ? [] : [["showStep('celebrate')", 'gift', 'Birthdays', celebrations().length ? celebrations().length + ' this week' : '']]),
       ['openLiveSheet()', 'phone', 'Live share', live ? 'On' : 'From phones', live],
       ['openSlideMaker()', 'monitor', 'Slide maker', (state.slides || []).length + ' slides']]],
     ['Members', [
-      ['openMemberQRSheet()', 'link', 'Member QR', 'Profile & presentation'],
       ['openMemberLinksSheet()', 'send', 'Personal links', 'WhatsApp each member'],
       ["setTab('uploads')", 'cloud', 'Team uploads', newUp ? newUp + ' new' : '', newUp > 0],
       ["setTab('media')", 'file', 'Files & videos', state.media.length + ' files'],
       ['openPeopleSheet()', 'users', 'Key persons'],
       ['openManageModal()', 'image', 'Photo import', 'Bulk add']]],
     ['Visitors', [
-      ["showStep('visitorqr')", 'userplus', 'Visitor QR', 'Sign-in on screen'],
+      ...(isStep('visitorqr') ? [] : [["showStep('visitorqr')", 'userplus', 'Visitor QR', 'Sign-in on screen']]),
       ["setTab('visitors')", 'userplus', 'Visitors', state.visitors.length + ' today'],
       ['openThanksSheet()', 'send', 'Thank visitors', 'On WhatsApp']]],
     ['App', [
-      ['openLanSheet()', 'monitor', 'Phone remote', '& Wi-Fi projector'],
       ['openPdfSheet()', 'download', 'Slides as PDF'],
       ...(S().lock.on && S().lock.hash ? [['lockNow()', 'lock', 'Lock the app']] : []),
       ['updateApp()', 'refresh', 'Update app', 'v' + APP_VERSION]]]
