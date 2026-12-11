@@ -283,6 +283,28 @@ const ACTIONS = {
     return { ok: true, data: Utilities.base64Encode(f.getBlob().getBytes()), mimeType: f.getMimeType() };
   },
 
+  // A new computer (web, Mac or Windows app) joins: a 6-digit code goes to the owner&#x27;s fixed Gmail
+  joinStart(req) {
+    if (!prop_(&#x27;ADMIN_KEY&#x27;)) throw new Error(&#x27;Not set up yet.&#x27;);
+    const now = Date.now(), sent = JSON.parse(prop_(&#x27;JOIN_SENT&#x27;) || &#x27;[]&#x27;).filter(function (t) { return now - t &lt; 3600000; });
+    if (sent.length &gt;= 5) throw new Error(&#x27;Too many codes asked in the last hour. Please wait and try again.&#x27;);
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setProp_(&#x27;JOIN&#x27;, JSON.stringify({ h: sha_(code), exp: now + 15 * 60000, tries: 0 }));
+    sent.push(now); setProp_(&#x27;JOIN_SENT&#x27;, JSON.stringify(sent));
+    MailApp.sendEmail({ to: RECOVERY_EMAIL, subject: &#x27;Lalitha Presentation — code to connect a computer: &#x27; + code,
+      body: &#x27;Someone asked to connect a computer to your Lalitha Presentation (Google Drive).\n\nCode: &#x27; + code + &#x27;\n\nIt works for 15 minutes. If this was not you, ignore this email — nothing is connected without the code.&#x27; });
+    return { ok: true, to: RECOVERY_EMAIL.replace(/^(.{2}).*(.{2}@.*)$/, &#x27;$1•••$2&#x27;) };
+  },
+  joinFinish(req) {
+    const j = JSON.parse(prop_(&#x27;JOIN&#x27;) || &#x27;null&#x27;);
+    if (!j || Date.now() &gt; j.exp) throw new Error(&#x27;This code has expired. Ask for a new one.&#x27;);
+    if (j.tries &gt;= 5) throw new Error(&#x27;Too many wrong tries. Ask for a new code.&#x27;);
+    if (sha_(String(req.code || &#x27;&#x27;).trim()) !== j.h) { j.tries++; setProp_(&#x27;JOIN&#x27;, JSON.stringify(j)); Utilities.sleep(800); throw new Error(&#x27;Wrong code. Check the email and try again.&#x27;); }
+    setProp_(&#x27;JOIN&#x27;, &#x27;null&#x27;);
+    return { ok: true, adminKey: prop_(&#x27;ADMIN_KEY&#x27;), pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; };
+  },
+  pinGet(req) { admin_(req); return { ok: true, pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; }; },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   // The recovery email is fixed to the owner&#x27;s Gmail; nobody can change it from the app
   setRecovery(req) { admin_(req); return { ok: true, email: RECOVERY_EMAIL }; },

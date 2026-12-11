@@ -258,6 +258,28 @@ const ACTIONS = {
     return { ok: true, data: Utilities.base64Encode(f.getBlob().getBytes()), mimeType: f.getMimeType() };
   },
 
+  // A new computer (web, Mac or Windows app) joins: a 6-digit code goes to the owner's fixed Gmail
+  joinStart(req) {
+    if (!prop_('ADMIN_KEY')) throw new Error('Not set up yet.');
+    const now = Date.now(), sent = JSON.parse(prop_('JOIN_SENT') || '[]').filter(function (t) { return now - t < 3600000; });
+    if (sent.length >= 5) throw new Error('Too many codes asked in the last hour. Please wait and try again.');
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setProp_('JOIN', JSON.stringify({ h: sha_(code), exp: now + 15 * 60000, tries: 0 }));
+    sent.push(now); setProp_('JOIN_SENT', JSON.stringify(sent));
+    MailApp.sendEmail({ to: RECOVERY_EMAIL, subject: 'Lalitha Presentation — code to connect a computer: ' + code,
+      body: 'Someone asked to connect a computer to your Lalitha Presentation (Google Drive).\n\nCode: ' + code + '\n\nIt works for 15 minutes. If this was not you, ignore this email — nothing is connected without the code.' });
+    return { ok: true, to: RECOVERY_EMAIL.replace(/^(.{2}).*(.{2}@.*)$/, '$1•••$2') };
+  },
+  joinFinish(req) {
+    const j = JSON.parse(prop_('JOIN') || 'null');
+    if (!j || Date.now() > j.exp) throw new Error('This code has expired. Ask for a new one.');
+    if (j.tries >= 5) throw new Error('Too many wrong tries. Ask for a new code.');
+    if (sha_(String(req.code || '').trim()) !== j.h) { j.tries++; setProp_('JOIN', JSON.stringify(j)); Utilities.sleep(800); throw new Error('Wrong code. Check the email and try again.'); }
+    setProp_('JOIN', 'null');
+    return { ok: true, adminKey: prop_('ADMIN_KEY'), pin: prop_('PIN') || '' };
+  },
+  pinGet(req) { admin_(req); return { ok: true, pin: prop_('PIN') || '' }; },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   // The recovery email is fixed to the owner's Gmail; nobody can change it from the app
   setRecovery(req) { admin_(req); return { ok: true, email: RECOVERY_EMAIL }; },
