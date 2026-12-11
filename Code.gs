@@ -154,6 +154,42 @@ const ACTIONS = {
     return { ok: true };
   },
 
+  // Quick poll: the laptop opens a question, members vote from their phones (kept in Google's short-term cache, free)
+  pollset(req) {
+    admin_(req);
+    const p = req.poll || {}, c = CacheService.getScriptCache();
+    const opts = (p.opts || []).map(function (o) { return String(o).slice(0, 80); }).slice(0, 6);
+    if (!p.id || !p.q || opts.length < 2) throw new Error('Poll needs a question and 2 to 6 answers.');
+    const cur = JSON.parse(c.get('poll') || 'null');
+    c.put('poll', JSON.stringify({ id: String(p.id).slice(0, 20), q: String(p.q).slice(0, 140), opts: opts, open: !!p.open }), 21600);
+    if (!cur || cur.id !== p.id) c.put('pv_' + p.id, JSON.stringify({}), 21600);
+    return { ok: true };
+  },
+  pollinfo(req) {
+    const p = JSON.parse(CacheService.getScriptCache().get('poll') || 'null');
+    return { ok: true, poll: p };
+  },
+  pollvote(req) {
+    const c = CacheService.getScriptCache(), p = JSON.parse(c.get('poll') || 'null');
+    if (!p || p.id !== req.id) throw new Error('This poll has finished.');
+    if (!p.open) throw new Error('Voting is closed.');
+    const opt = Number(req.opt), voter = String(req.voter || '').slice(0, 40);
+    if (!(opt >= 0 && opt < p.opts.length) || voter.length < 8) throw new Error('Could not count that vote.');
+    const lock = LockService.getScriptLock(); lock.waitLock(8000);
+    try {
+      const v = JSON.parse(c.get('pv_' + p.id) || '{}');
+      if (!(voter in v) && Object.keys(v).length >= 400) throw new Error('Too many votes for one poll.');
+      v[voter] = opt; c.put('pv_' + p.id, JSON.stringify(v), 21600);
+    } finally { lock.releaseLock(); }
+    return { ok: true };
+  },
+  pollres(req) {
+    admin_(req);
+    const c = CacheService.getScriptCache(), v = JSON.parse(c.get('pv_' + String(req.id)) || '{}'), counts = [0, 0, 0, 0, 0, 0];
+    Object.keys(v).forEach(function (k) { counts[v[k]] = (counts[v[k]] || 0) + 1; });
+    return { ok: true, counts: counts, total: Object.keys(v).length };
+  },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   setRecovery(req) {
     admin_(req);

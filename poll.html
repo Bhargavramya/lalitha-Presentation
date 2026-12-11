@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#CF2030">
+<title>Vote — BNI Nucleus</title>
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #F8FAFC; color: #111827; font-family: -apple-system, 'Segoe UI', Inter, Arial, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  button { font: inherit; border: 0; cursor: pointer; color: inherit; background: none; }
+  button:active { transform: scale(.97); }
+  .bar { height: 5px; background: #CF2030; margin: 0 -16px; }
+  header { display: flex; align-items: center; gap: 8px; padding: 14px 2px 10px; font-weight: 900; font-size: 15px; }
+  header img { width: 26px; height: 26px; } header b { color: #CF2030; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 18px; }
+  small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #CF2030; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 6px 0 14px; }
+  .opt { width: 100%; min-height: 56px; margin-top: 10px; padding: 14px 16px; border-radius: 16px; border: 2px solid #e5e7eb; background: #fff; font-size: 17px; font-weight: 800; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .opt.on { border-color: #CF2030; background: #FEF2F2; color: #9E1724; }
+  .opt .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d1d5db; flex: none; display: grid; place-items: center; }
+  .opt.on .tick { background: #CF2030; border-color: #CF2030; }
+  .opt.on .tick::after { content: ''; width: 9px; height: 5px; border: 3px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+  .msg { text-align: center; color: #6b7280; font-size: 15px; padding: 26px 8px; line-height: 1.5; }
+  .note { margin-top: 14px; font-size: 13px; color: #6b7280; text-align: center; min-height: 18px; }
+  .note.ok { color: #047857; font-weight: 700; } .note.err { color: #CF2030; font-weight: 700; }
+  .spin { width: 28px; height: 28px; border: 3px solid #e5e7eb; border-top-color: #CF2030; border-radius: 50%; margin: 0 auto 12px; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  footer { text-align: center; margin-top: 18px; font-size: 12px; color: #9ca3af; } footer b { color: #6b7280; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<header><img src="logos/lalitha-icon.png" alt=""><span>BNI Nucleus <b>Poll</b></span></header>
+<div class="card" id="card"><div class="msg"><div class="spin"></div>Loading the question…</div></div>
+<div class="note" id="note"></div>
+<footer>Presentation by <b>Lalitha Event Decors</b></footer>
+<script>
+const H = new URLSearchParams(location.hash.slice(1)), API = H.get('api') || '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let voter = '';
+try { voter = localStorage.getItem('lp_voter') || ''; if (!voter) { voter = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('lp_voter', voter); } }
+catch (e) { voter = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); }
+let poll = null, mine = {}, busy = false;
+try { mine = JSON.parse(localStorage.getItem('lp_votes') || '{}'); } catch (e) { }
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } }
+async function call(action, body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...body }) });
+  const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Something went wrong'); return d;
+}
+function paint() {
+  const c = $('#card');
+  if (!API) { c.innerHTML = '<div class="msg">This link is incomplete. Please scan the QR code on the projector again.</div>'; return; }
+  if (!poll) { c.innerHTML = '<div class="msg">No poll is open right now.<br>Keep this page open — the question appears here when it starts.</div>'; return; }
+  const pick = mine[poll.id];
+  c.innerHTML = `<small>${poll.open ? 'QUICK POLL' : 'VOTING CLOSED'}</small><h1>${esc(poll.q)}</h1>` +
+    poll.opts.map((o, i) => `<button class="opt ${pick === i ? 'on' : ''}" ${poll.open ? '' : 'disabled'} onclick="vote(${i})"><span>${esc(o)}</span><span class="tick"></span></button>`).join('');
+  if (pick !== undefined && !$('#note').textContent) note(poll.open ? 'Your vote is counted. Tap another answer to change it.' : 'Thank you for voting.', 'ok');
+}
+function note(t, cls) { const n = $('#note'); n.textContent = t; n.className = 'note ' + (cls || ''); }
+async function vote(i) {
+  if (busy || !poll || !poll.open) return;
+  busy = true; buzz(10); const prev = mine[poll.id]; mine[poll.id] = i; paint(); note('Sending…');
+  try {
+    await call('pollvote', { id: poll.id, opt: i, voter });
+    try { localStorage.setItem('lp_votes', JSON.stringify(mine)); } catch (e) { }
+    buzz([12, 60, 12]); note('Your vote is counted. Tap another answer to change it.', 'ok');
+  } catch (e) { if (prev === undefined) delete mine[poll.id]; else mine[poll.id] = prev; paint(); buzz(120); note(e.message, 'err'); }
+  busy = false;
+}
+async function load() {
+  if (!API) return paint();
+  try {
+    const d = await call('pollinfo', {});
+    const p = d.poll, changed = JSON.stringify(p) !== JSON.stringify(poll);
+    if (p && poll && p.id !== poll.id) note('');
+    poll = p; if (changed && !busy) paint();
+  } catch (e) { if (!poll) $('#card').innerHTML = '<div class="msg">Could not reach the poll. Check your internet and keep this page open.</div>'; }
+  setTimeout(load, document.hidden ? 8000 : 3000);
+}
+load();
+</script>
+</body>
+</html>

@@ -179,6 +179,42 @@ const ACTIONS = {
     return { ok: true };
   },
 
+  // Quick poll: the laptop opens a question, members vote from their phones (kept in Google&#x27;s short-term cache, free)
+  pollset(req) {
+    admin_(req);
+    const p = req.poll || {}, c = CacheService.getScriptCache();
+    const opts = (p.opts || []).map(function (o) { return String(o).slice(0, 80); }).slice(0, 6);
+    if (!p.id || !p.q || opts.length &lt; 2) throw new Error(&#x27;Poll needs a question and 2 to 6 answers.&#x27;);
+    const cur = JSON.parse(c.get(&#x27;poll&#x27;) || &#x27;null&#x27;);
+    c.put(&#x27;poll&#x27;, JSON.stringify({ id: String(p.id).slice(0, 20), q: String(p.q).slice(0, 140), opts: opts, open: !!p.open }), 21600);
+    if (!cur || cur.id !== p.id) c.put(&#x27;pv_&#x27; + p.id, JSON.stringify({}), 21600);
+    return { ok: true };
+  },
+  pollinfo(req) {
+    const p = JSON.parse(CacheService.getScriptCache().get(&#x27;poll&#x27;) || &#x27;null&#x27;);
+    return { ok: true, poll: p };
+  },
+  pollvote(req) {
+    const c = CacheService.getScriptCache(), p = JSON.parse(c.get(&#x27;poll&#x27;) || &#x27;null&#x27;);
+    if (!p || p.id !== req.id) throw new Error(&#x27;This poll has finished.&#x27;);
+    if (!p.open) throw new Error(&#x27;Voting is closed.&#x27;);
+    const opt = Number(req.opt), voter = String(req.voter || &#x27;&#x27;).slice(0, 40);
+    if (!(opt &gt;= 0 &amp;&amp; opt &lt; p.opts.length) || voter.length &lt; 8) throw new Error(&#x27;Could not count that vote.&#x27;);
+    const lock = LockService.getScriptLock(); lock.waitLock(8000);
+    try {
+      const v = JSON.parse(c.get(&#x27;pv_&#x27; + p.id) || &#x27;{}&#x27;);
+      if (!(voter in v) &amp;&amp; Object.keys(v).length &gt;= 400) throw new Error(&#x27;Too many votes for one poll.&#x27;);
+      v[voter] = opt; c.put(&#x27;pv_&#x27; + p.id, JSON.stringify(v), 21600);
+    } finally { lock.releaseLock(); }
+    return { ok: true };
+  },
+  pollres(req) {
+    admin_(req);
+    const c = CacheService.getScriptCache(), v = JSON.parse(c.get(&#x27;pv_&#x27; + String(req.id)) || &#x27;{}&#x27;), counts = [0, 0, 0, 0, 0, 0];
+    Object.keys(v).forEach(function (k) { counts[v[k]] = (counts[v[k]] || 0) + 1; });
+    return { ok: true, counts: counts, total: Object.keys(v).length };
+  },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   setRecovery(req) {
     admin_(req);
