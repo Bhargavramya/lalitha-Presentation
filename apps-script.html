@@ -150,6 +150,35 @@ const ACTIONS = {
     return { ok: true, visitors: out };
   },
 
+  // Phone remote from anywhere: the laptop and the phone swap small messages here (kept in Google&#x27;s short-term cache)
+  rpoll(req) {
+    admin_(req);
+    const c = CacheService.getScriptCache();
+    if (req.rk &amp;&amp; prop_(&#x27;REMOTE_KEY&#x27;) !== String(req.rk)) setProp_(&#x27;REMOTE_KEY&#x27;, String(req.rk));
+    if (req.status) { const st = JSON.stringify({ s: req.status, at: Date.now() }); if (st.length &lt; 95000) c.put(&#x27;rstat&#x27;, st, 21600); }
+    const lock = LockService.getScriptLock(); lock.waitLock(5000);
+    const q = JSON.parse(c.get(&#x27;rq&#x27;) || &#x27;[]&#x27;); c.remove(&#x27;rq&#x27;);
+    lock.releaseLock();
+    return { ok: true, cmds: q, phoneAt: +(c.get(&#x27;rphone&#x27;) || 0) };
+  },
+  rstatus(req) {
+    remoteKey_(req);
+    const c = CacheService.getScriptCache();
+    c.put(&#x27;rphone&#x27;, String(Date.now()), 21600);
+    const s = JSON.parse(c.get(&#x27;rstat&#x27;) || &#x27;null&#x27;);
+    return { ok: true, status: s ? s.s : null, at: s ? s.at : 0, now: Date.now() };
+  },
+  rcmd(req) {
+    remoteKey_(req);
+    const cmd = String(req.cmd || &#x27;&#x27;).slice(0, 20);
+    if (!/^[a-z]+$/.test(cmd)) throw new Error(&#x27;Unknown button.&#x27;);
+    const c = CacheService.getScriptCache(), lock = LockService.getScriptLock(); lock.waitLock(5000);
+    const q = JSON.parse(c.get(&#x27;rq&#x27;) || &#x27;[]&#x27;); q.push({ cmd: cmd, arg: req.arg === undefined ? null : req.arg, at: Date.now() });
+    c.put(&#x27;rq&#x27;, JSON.stringify(q.slice(-30)), 600); c.put(&#x27;rphone&#x27;, String(Date.now()), 21600);
+    lock.releaseLock();
+    return { ok: true };
+  },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   setRecovery(req) {
     admin_(req);
@@ -250,6 +279,7 @@ const ACTIONS = {
 
 // ---------- helpers ----------
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function remoteKey_(req) { const k = prop_(&#x27;REMOTE_KEY&#x27;); if (!k || String(req.rk || &#x27;&#x27;) !== k) throw new Error(&#x27;This remote link has expired. Ask for the new link.&#x27;); }
 function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return (&#x27;0&#x27; + (b &amp; 255).toString(16)).slice(-2); }).join(&#x27;&#x27;); }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }

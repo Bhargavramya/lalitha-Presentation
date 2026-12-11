@@ -5,151 +5,271 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#CF2030">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lalitha Remote">
 <title>Lalitha Remote</title>
-<link rel="apple-touch-icon" href="/app/icons/icon-180.png">
-<link rel="icon" href="/app/icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png" id="touchIcon">
+<link rel="icon" href="icons/icon-192.png" id="favIcon">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #F8FAFC; color: #111827; font-family: -apple-system, 'Segoe UI', Inter, Arial, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
-  body { padding: env(safe-area-inset-top) 14px calc(14px + env(safe-area-inset-bottom)); }
-  input { -webkit-user-select: text; user-select: text; font-size: 16px; }
-  .bar { height: 5px; background: #CF2030; margin: 0 -14px; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 8px; }
-  .brand { font-weight: 900; font-size: 15px; } .brand b { color: #CF2030; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; display: inline-block; margin-right: 6px; } .dot.on { background: #10b981; }
-  .conn { font-size: 12px; font-weight: 700; color: #6b7280; display: flex; align-items: center; }
-  .now { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 14px 16px; }
-  .now small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #CF2030; text-transform: uppercase; }
-  .now .t { font-size: 20px; font-weight: 900; margin-top: 2px; line-height: 1.2; }
-  .now .n { font-size: 12px; color: #6b7280; margin-top: 4px; }
-  .clock { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-  .clock span { font: 800 40px/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
-  .clock span.warn { color: #d97706; } .clock span.over { color: #dc2626; }
-  button { font: inherit; border: 0; cursor: pointer; }
+  body { padding: env(safe-area-inset-top) 14px calc(84px + env(safe-area-inset-bottom)); }
+  input { -webkit-user-select: text; user-select: text; font-size: 16px; font-family: inherit; }
+  button { font: inherit; border: 0; cursor: pointer; color: inherit; background: none; }
   button:active { transform: scale(.96); }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .bar { height: 5px; background: #CF2030; margin: 0 -14px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 10px 2px 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; } .brand b { color: #CF2030; } .brand img { width: 26px; height: 26px; }
+  .conn { font-size: 12px; font-weight: 700; color: #6b7280; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; } .dot.on { background: #10b981; } .dot.slow { background: #f59e0b; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 14px 16px; }
+  .now small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #CF2030; text-transform: uppercase; }
+  .now .t { font-size: 19px; font-weight: 900; margin-top: 2px; line-height: 1.2; }
+  .now .n { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .clock { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  .clock span { font: 800 38px/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .clock span.warn { color: #d97706; } .clock span.over { color: #dc2626; }
+  .tbtn { min-height: 48px; padding: 0 16px; border-radius: 14px; background: #CF2030; color: #fff; font-weight: 900; font-size: 15px; }
+  .sbtn { min-height: 48px; min-width: 48px; padding: 0 10px; border-radius: 14px; background: #fff; border: 1px solid #d1d5db; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
   .big { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 12px 0; }
-  .big button { height: 96px; border-radius: 22px; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .prev { background: #fff; border: 1px solid #d1d5db !important; color: #111827; }
-  .next { background: #111827; color: #fff; }
+  .big button { height: 92px; border-radius: 22px; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .prev { background: #fff; border: 1px solid #d1d5db !important; } .next { background: #111827; color: #fff; }
   .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .row button { min-height: 56px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 12px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #374151; }
-  .row button.red { background: #CF2030; color: #fff; border-color: #CF2030; }
-  h3 { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9ca3af; margin: 18px 2px 8px; }
+  .row button, .tile { min-height: 58px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 12px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #374151; }
+  .row button.on, .tile.on { background: #CF2030; color: #fff; border-color: #CF2030; }
+  h3 { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #9ca3af; margin: 18px 2px 8px; display: flex; justify-content: space-between; align-items: center; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 700; color: #374151; min-height: 44px; }
   .chips button.on { background: #CF2030; color: #fff; border-color: #CF2030; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-weight: 700; font-size: 14px; margin-top: 8px; min-height: 52px; width: 100%; }
+  .sw { width: 46px; height: 28px; border-radius: 14px; background: #d1d5db; position: relative; transition: .2s; } .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .2s; }
+  .switch.on .sw { background: #CF2030; } .switch.on .sw::after { left: 21px; }
   .search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid #d1d5db; margin-bottom: 8px; outline: none; }
   .search:focus { border-color: #CF2030; }
-  .mem { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .mem button { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 44px; }
-  .mem button.on { border: 2px solid #CF2030; }
-  .mem .ph { width: 46px; height: 54px; border-radius: 10px; background: #f3f4f6 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: #9ca3af; }
-  .mem .nm { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; }
-  .mem .done { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; margin-right: 3px; vertical-align: middle; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .person { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 44px; position: relative; }
+  .person.on { border: 2px solid #CF2030; } .person.ab { opacity: .45; }
+  .person .ph { width: 48px; height: 56px; border-radius: 10px; background: #f3f4f6 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: #9ca3af; }
+  .person .nm { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; }
+  .person .rl { font-size: 9px; font-weight: 700; color: #CF2030; }
+  .person .dn { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+  .person .abs { font-size: 10px; font-weight: 800; color: #9ca3af; padding: 4px 8px; border-radius: 8px; }
+  .person .abs.red { color: #dc2626; }
+  .list button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; margin-bottom: 8px; min-height: 56px; }
+  .list button.on { border: 2px solid #CF2030; }
+  .list b { display: block; font-size: 14px; } .list span { font-size: 12px; color: #6b7280; }
+  .list .k { width: 38px; height: 38px; border-radius: 10px; background: #111827; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; }
   .snd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .snd button { min-height: 58px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 800; color: #111827; }
-  .snd button:active { background: #fef2f2; border-color: #CF2030; }
-  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .send-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; min-height: 58px; border-radius: 16px; background: #CF2030; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; }
-  .send-btn:active { transform: scale(.97); }
+  .snd button { min-height: 60px; border-radius: 14px; background: #fff; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 800; }
+  .snd button.on { background: #CF2030; color: #fff; border-color: #CF2030; }
+  .send-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 16px; background: #CF2030; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; }
   .send-bar { height: 6px; border-radius: 6px; background: #e5e7eb; margin-top: 8px; overflow: hidden; display: none; } .send-bar div { height: 100%; width: 0; background: #CF2030; transition: width .2s; }
-  .off { position: fixed; inset: 0; background: rgba(248,250,252,.92); display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; font-weight: 700; color: #6b7280; }
+  .ctx { margin-top: 12px; }
+  .ctx:empty { display: none; }
+  .muted { font-size: 12px; color: #6b7280; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+  nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #6b7280; padding: 6px 0; min-height: 50px; }
+  nav button.on { color: #CF2030; }
+  .tab { display: none; } .tab.on { display: block; }
+  .off { position: fixed; inset: 0; background: rgba(248,250,252,.94); display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; font-weight: 700; color: #6b7280; z-index: 20; }
   .off.show { display: flex; }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; color: #fff; font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: 12px; opacity: 0; transition: .2s; pointer-events: none; z-index: 30; max-width: 90%; text-align: center; }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <div class="bar"></div>
-<header><div class="brand" style="display:flex;align-items:center;gap:7px"><img src="/app/logos/lalitha-icon.png" alt="" style="width:26px;height:26px"><span><b>Lalitha</b> Remote</span></div><div class="conn"><span id="dot" class="dot"></span><span id="connTxt">Connecting…</span></div></header>
+<header><div class="brand"><img id="brandImg" src="logos/lalitha-icon.png" alt=""><span><b>Lalitha</b> Remote</span></div><div class="conn"><span id="dot" class="dot"></span><span id="connTxt">Connecting…</span></div></header>
 
-<div class="now">
-  <small id="lbl">On the projector</small>
-  <div class="t" id="title">—</div>
-  <div class="n" id="next"></div>
-  <div class="clock"><span id="clock">00:30</span>
-    <div style="display:flex;gap:8px">
-      <button class="row-btn" id="tBtn" onclick="cmd('timer')" style="min-height:52px;padding:0 18px;border-radius:14px;background:#CF2030;color:#fff;font-weight:900;font-size:15px">Start</button>
-      <button onclick="cmd('reset')" style="min-height:52px;width:52px;border-radius:14px;background:#fff;border:1px solid #d1d5db" aria-label="Reset timer"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
-    </div></div>
-</div>
+<!-- ============ CONTROL ============ -->
+<section class="tab on" id="t-control">
+  <div class="card now">
+    <small id="lbl">On the projector</small>
+    <div class="t" id="title">—</div>
+    <div class="n" id="next"></div>
+    <div class="clock"><span id="clock">00:30</span>
+      <div style="display:flex;gap:6px">
+        <button class="sbtn" onclick="cmd('add',-10)" aria-label="Minus 10 seconds">−10</button>
+        <button class="sbtn" onclick="cmd('add',30)" aria-label="Plus 30 seconds">+30</button>
+        <button class="sbtn" onclick="cmd('reset')" aria-label="Reset timer"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="tbtn" id="tBtn" onclick="cmd('timer')">Start</button>
+      </div></div>
+  </div>
+  <div class="big">
+    <button class="prev" onclick="cmd('prev')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+    <button class="next" onclick="cmd('next')">Next<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="chips" id="rounds"></div>
+  <button class="switch" id="autoSw" onclick="cmd('autostart')"><span>Start the timer by itself</span><span class="sw"></span></button>
+  <div class="ctx" id="ctx"></div>
+  <h3>Quick</h3>
+  <div class="row">
+    <button onclick="cmd('standby')"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M5.6 6.6a9 9 0 1 0 12.8 0"/></svg>Welcome</button>
+    <button id="blackBtn" onclick="cmd('black')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 5l18 14"/></svg>Black</button>
+    <button onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
+    <button onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
+    <button onclick="cmd('intro')"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg>Opening</button>
+    <button onclick="cmd('summary')"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>Thank you</button>
+    <button onclick="cmd('replay')"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay</button>
+    <button onclick="cmd('zoom','reset')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Fit zoom</button>
+  </div>
+  <h3>Meeting steps</h3>
+  <div class="chips" id="steps"></div>
+</section>
 
-<div class="big">
-  <button class="prev" onclick="cmd('prev')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
-  <button class="next" onclick="cmd('next')">Next<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-</div>
+<!-- ============ MEMBERS ============ -->
+<section class="tab" id="t-members">
+  <h3>Members <span id="mCount"></span></h3>
+  <input class="search" id="q" placeholder="Search a member…" oninput="paintMembers()" onfocus="this.select()">
+  <div class="muted" style="margin:-2px 2px 8px">Tap a photo to present • tap "Absent?" to mark</div>
+  <div class="grid" id="members"></div>
+</section>
 
-<div class="row">
-  <button onclick="cmd('standby')"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M5.6 6.6a9 9 0 1 0 12.8 0"/></svg>Welcome</button>
-  <button onclick="cmd('black')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 5l18 14"/></svg>Black</button>
-  <button onclick="cmd('anthem')"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>Anthem</button>
-  <button onclick="cmd('logo')"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>BNI slide</button>
-</div>
+<!-- ============ VISITORS ============ -->
+<section class="tab" id="t-visitors">
+  <h3>Visitors</h3>
+  <div class="list" id="visitors"></div>
+  <h3>Testimonials</h3>
+  <div class="list" id="testis"></div>
+</section>
 
-<label class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span id="sendTxt">Show a photo or file on the screen</span>
-  <input type="file" id="sendFile" accept="image/*,video/*,.pdf,.pptx,.ppsx,application/pdf" style="display:none" onchange="sendFile(this)"></label>
-<div class="send-bar" id="sendBar"><div id="sendFill"></div></div>
+<!-- ============ FILES ============ -->
+<section class="tab" id="t-files">
+  <div id="sendWrap">
+    <label class="send-btn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span id="sendTxt">Show a photo or file on the screen</span>
+      <input type="file" id="sendFile" accept="image/*,video/*,.pdf,.pptx,.ppsx,application/pdf" style="display:none" onchange="sendFile(this)"></label>
+    <div class="send-bar" id="sendBar"><div id="sendFill"></div></div>
+  </div>
+  <div class="muted" id="sendNote" style="display:none;margin:4px 2px">Sending photos from the phone works on the same Wi-Fi (same-room link).</div>
+  <h3>Files on the laptop</h3>
+  <div class="list" id="files"></div>
+</section>
 
-<h3>Sounds</h3>
-<div class="snd" id="sounds"></div>
+<!-- ============ SOUNDS ============ -->
+<section class="tab" id="t-sounds">
+  <h3>Sounds <button onclick="cmd('stopsounds')" style="font-size:12px;color:#dc2626;letter-spacing:0;text-transform:none">Stop all</button></h3>
+  <div class="muted" style="margin:-2px 2px 8px">Press a sound again to stop it</div>
+  <div class="snd" id="sounds"></div>
+</section>
 
-<h3>Meeting steps</h3>
-<div class="chips" id="steps"></div>
+<nav>
+  <button class="on" data-t="control" onclick="tab('control')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Control</button>
+  <button data-t="members" onclick="tab('members')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>Members</button>
+  <button data-t="visitors" onclick="tab('visitors')"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg>Visitors</button>
+  <button data-t="files" onclick="tab('files')"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Files</button>
+  <button data-t="sounds" onclick="tab('sounds')"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Sounds</button>
+</nav>
 
-<h3>Members</h3>
-<input class="search" id="q" placeholder="Search a member…" oninput="paintMembers()" onfocus="this.select()">
-<div class="mem" id="members"></div>
-
-<div class="off" id="off"><div>Not connected to the laptop.<br><br>Check that the phone is on the same Wi-Fi, and that Lalitha Presentation is open on the laptop.</div></div>
+<div class="off" id="off"><div id="offTxt">Not connected to the laptop.</div></div>
+<div class="toast" id="toast"></div>
 
 <script>
-  let ws = null, st = null, tick = null;
+  // Two ways to connect: same Wi-Fi (desktop app, instant) or anywhere (internet, through the Google script)
+  const H = location.hash, hp = k => decodeURIComponent((H.match(new RegExp('[#&]' + k + '=([^&]+)')) || [])[1] || '');
+  const NET = !!hp('rk'), API = hp('api'), RK = hp('rk');
+  const BASE = NET ? '' : '/app/';
+  let ws = null, st = null, lastAt = 0;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ICON = { pdf: 'PDF', pptx: 'PPT', image: 'IMG', video: 'VID' };
+  if (!NET) { $('brandImg').src = '/app/logos/lalitha-icon.png'; $('touchIcon').href = '/app/icons/icon-180.png'; $('favIcon').href = '/app/icons/icon-192.png'; }
   function vib(n) { try { navigator.vibrate && navigator.vibrate(n || 10); } catch (e) { } }
-  function connect() {
+  let toastT; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
+  function setConn(state, txt) { $('dot').className = 'dot ' + (state || ''); $('connTxt').textContent = txt; }
+
+  // ---------- Wi-Fi ----------
+  function connectWS() {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=remote');
-    ws.onopen = () => { $('dot').classList.add('on'); $('connTxt').textContent = 'Connected'; $('off').classList.remove('show'); };
-    ws.onclose = () => { $('dot').classList.remove('on'); $('connTxt').textContent = 'Reconnecting…'; $('off').classList.add('show'); setTimeout(connect, 1500); };
-    ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.type === 'STATUS') { st = m; st.got = Date.now(); paint(); } } catch (x) { } };
+    ws.onopen = () => { setConn('on', 'Connected'); $('off').classList.remove('show'); };
+    ws.onclose = () => { setConn('', 'Reconnecting…'); $('offTxt').innerHTML = 'Not connected to the laptop.<br><br>Check that the phone is on the same Wi-Fi, and that Lalitha Presentation is open on the laptop.'; $('off').classList.add('show'); setTimeout(connectWS, 1500); };
+    ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.type === 'STATUS') got(m); } catch (x) { } };
   }
-  function cmd(c, arg) { vib(); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'REMOTE', cmd: c, arg })); }
+  // ---------- anywhere (internet) ----------
+  async function netCall(action, body) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, rk: RK, ...body }) });
+    const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Error'); return d;
+  }
+  let pollT = null, fails = 0;
+  async function netPoll() {
+    clearTimeout(pollT);
+    try {
+      const d = await netCall('rstatus', {}); fails = 0;
+      const age = d.now - d.at;
+      if (d.status && age < 30000) { got(d.status, age); setConn(age < 6000 ? 'on' : 'slow', age < 6000 ? 'Connected' : 'Slow…'); $('off').classList.remove('show'); }
+      else { setConn('', 'Laptop offline'); $('offTxt').innerHTML = 'The laptop is not sending.<br><br>Open Lalitha Presentation on the laptop and make sure "Remote from anywhere" is on and it has internet.'; $('off').classList.add('show'); }
+    } catch (e) { fails++; setConn('', 'No connection'); if (/expired/i.test(e.message)) { $('offTxt').textContent = e.message; $('off').classList.add('show'); return; } }
+    pollT = setTimeout(netPoll, document.hidden ? 6000 : (fails ? 4000 : 1800));
+  }
+  document.addEventListener('visibilitychange', () => { if (NET && !document.hidden) netPoll(); });
+
+  function cmd(c, arg) {
+    vib();
+    if (NET) { netCall('rcmd', { cmd: c, arg }).then(() => setTimeout(netPoll, 500)).catch(e => toast(e.message)); }
+    else if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'REMOTE', cmd: c, arg }));
+  }
+  function got(m, age) { st = m; st.got = Date.now() - (age && age > 0 && age < 5000 ? age : 0); paint(); }
+
+  function tab(t) {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    window.scrollTo(0, 0); vib(6);
+  }
   function fmt(s) { const neg = s < 0; s = Math.abs(Math.round(s)); return (neg ? '+' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function clockNow() { if (!st) return 0; return (st.remainingMs - (st.running ? Date.now() - st.got : 0)) / 1000; }
-  function paintClock() {
-    if (!st) return; const r = clockNow(), el = $('clock');
-    el.textContent = fmt(r < 0 ? r : Math.ceil(r)); el.className = r < 0 ? 'over' : r <= (st.warnAt || 10) ? 'warn' : '';
-  }
+  function paintClock() { if (!st) return; const r = clockNow(), el = $('clock'); el.textContent = fmt(r < 0 ? r : Math.ceil(r)); el.className = r < 0 ? 'over' : r <= (st.warnAt || 10) ? 'warn' : ''; }
+  const photo = (p, ini) => `<span class="ph" style="${p ? `background-image:url('${BASE}${esc(p)}')` : ''}">${p ? '' : esc(ini)}</span>`;
+
   function paint() {
-    $('title').textContent = st.title || '—';
-    $('lbl').textContent = st.label || 'On the projector';
+    $('title').textContent = st.title || '—'; $('lbl').textContent = st.label || 'On the projector';
     $('next').textContent = st.upNext ? 'Up next: ' + st.upNext : '';
-    $('tBtn').textContent = st.running ? 'Pause' : 'Start';
-    $('tBtn').style.background = st.running ? '#d97706' : '#CF2030';
+    $('tBtn').textContent = st.running ? 'Pause' : 'Start'; $('tBtn').style.background = st.running ? '#d97706' : '#CF2030';
+    $('rounds').innerHTML = (st.rounds || []).map(([id, l]) => `<button class="${st.round === id ? 'on' : ''}" onclick="cmd('round','${esc(id)}')">${esc(l)}</button>`).join('');
+    $('autoSw').classList.toggle('on', !!st.autoStart);
+    $('blackBtn').classList.toggle('on', !!st.black);
     $('steps').innerHTML = (st.steps || []).map(([id, l]) => `<button class="${st.step === id ? 'on' : ''}" onclick="cmd('step','${esc(id)}')">${esc(l)}</button>`).join('');
-    $('sounds').innerHTML = (st.sounds || []).map(([id, l]) => `<button onclick="cmd('sound','${esc(id)}')">${esc(l)}</button>`).join('');
+    // what is on screen decides the extra controls
+    let c = '';
+    if (st.view === 'media' && st.media) {
+      const m = st.media;
+      c = `<div class="card"><small style="font-size:11px;font-weight:800;color:#CF2030">FILE</small><div style="font-weight:800;margin:2px 0 8px">${esc(m.name)}</div>
+        ${m.pages > 1 ? `<div style="display:flex;align-items:center;gap:8px"><button class="sbtn" onclick="cmd('page',-1)">◀ Page</button><span style="flex:1;text-align:center;font-weight:800">${m.page} / ${m.pages}</span><button class="sbtn" onclick="cmd('page',1)">Page ▶</button></div>` : ''}
+        ${m.video ? `<div style="display:flex;gap:8px;margin-top:8px"><button class="sbtn" onclick="cmd('video',{cmd:'skip',val:-10})">−10s</button><button class="tbtn" style="flex:1" onclick="cmd('video','toggle')">${m.video.playing ? 'Pause video' : 'Play video'}</button><button class="sbtn" onclick="cmd('video',{cmd:'skip',val:10})">+10s</button><button class="sbtn" onclick="cmd('video','mute')">${m.video.muted ? 'Unmute' : 'Mute'}</button></div>` : ''}
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="sbtn" style="flex:1" onclick="cmd('zoom','in')">Zoom +</button><button class="sbtn" style="flex:1" onclick="cmd('zoom','out')">Zoom −</button><button class="sbtn" style="flex:1" onclick="cmd('zoom','reset')">Fit</button></div></div>`;
+    } else if (st.view === 'education') {
+      c = `<div class="card"><small style="font-size:11px;font-weight:800;color:#CF2030">EDUCATIONAL SLOT — WHO IS PRESENTING?</small><div class="grid" style="margin-top:8px">${[...(st.members || []), ...(st.people || [])].slice(0, 60).map(p => `<button class="person ${st.eduId === p.id ? 'on' : ''}" onclick="cmd('edu','${esc(p.id)}')">${photo(p.photo, p.ini)}<span class="nm">${esc(p.name)}</span>${p.role ? `<span class="rl">${esc(p.role)}</span>` : ''}</button>`).join('')}</div></div>`;
+    } else if (st.view === 'testimonials' && (st.testimonials || []).length) {
+      c = `<div class="card list">${st.testimonials.map((t, i) => `<button class="${st.testiIdx === i ? 'on' : ''}" onclick="cmd('testi',${i})"><span class="k">${i + 1}</span><span><b>${esc(t)}</b></span></button>`).join('')}</div>`;
+    }
+    $('ctx').innerHTML = c;
+    $('sounds').innerHTML = (st.sounds || []).map(([id, l, on]) => `<button class="${on ? 'on' : ''}" onclick="cmd('sound','${esc(id)}')">${on ? '■ ' : ''}${esc(l)}</button>`).join('');
+    $('visitors').innerHTML = (st.visitors || []).map(v => `<button class="${st.view === 'visitor' && st.visitorId === v.id ? 'on' : ''}" onclick="cmd('visitor','${esc(v.id)}')"><span class="k">${v.done ? '✓' : 'V'}</span><span><b>${esc(v.name)}</b><span>${esc(v.business || '')}</span></span></button>`).join('') || '<div class="muted">No visitors yet.</div>';
+    $('testis').innerHTML = (st.testimonials || []).map((t, i) => `<button onclick="cmd('testi',${i})"><span class="k">${i + 1}</span><span><b>${esc(t)}</b></span></button>`).join('') || '<div class="muted">No testimonials yet — add them on the laptop.</div>';
+    $('files').innerHTML = (st.files || []).map(f => `<button class="${st.media && st.media.id === f.id ? 'on' : ''}" onclick="cmd('media','${esc(f.id)}')"><span class="k">${ICON[f.kind] || 'FILE'}</span><span><b>${esc(f.name)}</b><span>${f.pages > 1 ? f.pages + ' pages' : ''}</span></span></button>`).join('') || '<div class="muted">No files on the laptop yet.</div>';
+    $('sendWrap').style.display = st.canUpload && !NET ? '' : 'none'; $('sendNote').style.display = st.canUpload && !NET ? 'none' : '';
     paintMembers(); paintClock();
   }
   function paintMembers() {
-    if (!st) return; const q = $('q').value.trim().toLowerCase();
-    $('members').innerHTML = (st.members || []).filter(m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q)).map(m =>
-      `<button class="${st.memberId === m.id && st.view === 'member' ? 'on' : ''}" onclick="cmd('member','${esc(m.id)}')"><span class="ph" style="${m.photo ? `background-image:url('/app/${esc(m.photo)}')` : ''}">${m.photo ? '' : esc(m.ini)}</span><span class="nm">${m.done ? '<span class="done"></span>' : ''}${esc(m.name)}</span></button>`).join('');
+    if (!st) return; const q = $('q').value.trim().toLowerCase(), L = st.members || [];
+    $('mCount').textContent = L.filter(m => !m.absent).length + ' present';
+    $('members').innerHTML = L.filter(m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q)).map(m =>
+      `<div class="person ${st.memberId === m.id && st.view === 'member' ? 'on' : ''} ${m.absent ? 'ab' : ''}">${m.done ? '<span class="dn"></span>' : ''}
+        <button onclick="cmd('member','${esc(m.id)}')" style="display:flex;flex-direction:column;align-items:center;gap:5px">${photo(m.photo, m.ini)}<span class="nm">${esc(m.name)}</span></button>
+        <button class="abs ${m.absent ? 'red' : ''}" onclick="cmd('absent','${esc(m.id)}')">${m.absent ? 'Present?' : 'Absent?'}</button></div>`).join('');
   }
   function sendFile(inp) {
     const f = inp.files && inp.files[0]; if (!f) return;
     const x = new XMLHttpRequest(), bar = $('sendBar'), fill = $('sendFill'), txt = $('sendTxt');
     bar.style.display = 'block'; fill.style.width = '0'; txt.textContent = 'Sending ' + f.name + '…';
     x.upload.onprogress = e => { if (e.lengthComputable) fill.style.width = Math.round(e.loaded / e.total * 100) + '%'; };
-    x.onload = () => {
-      let r = {}; try { r = JSON.parse(x.responseText); } catch (e) { }
-      txt.textContent = r.ok ? 'On the screen now ✓' : (r.error || x.responseText || 'Could not send it');
-      vib(r.ok ? [15, 60, 15] : [80, 40, 80]);
-      setTimeout(() => { txt.textContent = 'Show a photo or file on the screen'; bar.style.display = 'none'; }, 3500);
-    };
-    x.onerror = () => { txt.textContent = 'Could not send. Check the Wi-Fi.'; setTimeout(() => { txt.textContent = 'Show a photo or file on the screen'; bar.style.display = 'none'; }, 3500); };
+    const done = m => { txt.textContent = m; setTimeout(() => { txt.textContent = 'Show a photo or file on the screen'; bar.style.display = 'none'; }, 3500); };
+    x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) { } vib(r.ok ? [15, 60, 15] : [80, 40, 80]); done(r.ok ? 'On the screen now ✓' : (r.error || x.responseText || 'Could not send it')); };
+    x.onerror = () => done('Could not send. Check the Wi-Fi.');
     x.open('POST', '/upload?present=1'); x.setRequestHeader('X-File-Name', encodeURIComponent(f.name)); if (f.type) x.setRequestHeader('Content-Type', f.type);
     x.send(f); inp.value = '';
   }
   setInterval(paintClock, 250);
-  connect();
+  if (NET) { if (!API || !RK) { $('offTxt').textContent = 'This link is incomplete. Ask for the remote link again.'; $('off').classList.add('show'); } else netPoll(); }
+  else connectWS();
 </script>
 </body>
 </html>

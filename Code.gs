@@ -125,6 +125,35 @@ const ACTIONS = {
     return { ok: true, visitors: out };
   },
 
+  // Phone remote from anywhere: the laptop and the phone swap small messages here (kept in Google's short-term cache)
+  rpoll(req) {
+    admin_(req);
+    const c = CacheService.getScriptCache();
+    if (req.rk && prop_('REMOTE_KEY') !== String(req.rk)) setProp_('REMOTE_KEY', String(req.rk));
+    if (req.status) { const st = JSON.stringify({ s: req.status, at: Date.now() }); if (st.length < 95000) c.put('rstat', st, 21600); }
+    const lock = LockService.getScriptLock(); lock.waitLock(5000);
+    const q = JSON.parse(c.get('rq') || '[]'); c.remove('rq');
+    lock.releaseLock();
+    return { ok: true, cmds: q, phoneAt: +(c.get('rphone') || 0) };
+  },
+  rstatus(req) {
+    remoteKey_(req);
+    const c = CacheService.getScriptCache();
+    c.put('rphone', String(Date.now()), 21600);
+    const s = JSON.parse(c.get('rstat') || 'null');
+    return { ok: true, status: s ? s.s : null, at: s ? s.at : 0, now: Date.now() };
+  },
+  rcmd(req) {
+    remoteKey_(req);
+    const cmd = String(req.cmd || '').slice(0, 20);
+    if (!/^[a-z]+$/.test(cmd)) throw new Error('Unknown button.');
+    const c = CacheService.getScriptCache(), lock = LockService.getScriptLock(); lock.waitLock(5000);
+    const q = JSON.parse(c.get('rq') || '[]'); q.push({ cmd: cmd, arg: req.arg === undefined ? null : req.arg, at: Date.now() });
+    c.put('rq', JSON.stringify(q.slice(-30)), 600); c.put('rphone', String(Date.now()), 21600);
+    lock.releaseLock();
+    return { ok: true };
+  },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   setRecovery(req) {
     admin_(req);
@@ -225,6 +254,7 @@ const ACTIONS = {
 
 // ---------- helpers ----------
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function remoteKey_(req) { const k = prop_('REMOTE_KEY'); if (!k || String(req.rk || '') !== k) throw new Error('This remote link has expired. Ask for the new link.'); }
 function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
