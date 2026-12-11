@@ -62,11 +62,13 @@ const ACTIONS = {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try {
       const existing = prop_(&#x27;ADMIN_KEY&#x27;);
-      if (existing &amp;&amp; existing !== req.adminKey) throw new Error(&#x27;This script is already connected to another Lalitha Presentation computer. Paste the admin key from that computer.&#x27;);
+      if (existing) admin_(req); // already set up: only a connected computer can change it
       if (!existing) {
         if (!/^\d{4,8}$/.test(req.pin || &#x27;&#x27;)) throw new Error(&#x27;Choose a 4 to 8 digit PIN.&#x27;);
         if (!req.adminKey || req.adminKey.length &lt; 16) throw new Error(&#x27;Admin key too short.&#x27;);
         setProp_(&#x27;ADMIN_KEY&#x27;, req.adminKey);
+        const d = {}; d[devId_(req)] = { h: sha_(req.adminKey), n: String(req.devName || &#x27;First computer&#x27;).slice(0, 60), a: Date.now(), l: Date.now() };
+        setProp_(&#x27;DEVICES&#x27;, JSON.stringify(d));
       }
       if (req.pin) {
         if (!/^\d{4,8}$/.test(req.pin)) throw new Error(&#x27;The PIN must be 4 to 8 digits.&#x27;);
@@ -301,9 +303,52 @@ const ACTIONS = {
     if (j.tries &gt;= 5) throw new Error(&#x27;Too many wrong tries. Ask for a new code.&#x27;);
     if (sha_(String(req.code || &#x27;&#x27;).trim()) !== j.h) { j.tries++; setProp_(&#x27;JOIN&#x27;, JSON.stringify(j)); Utilities.sleep(800); throw new Error(&#x27;Wrong code. Check the email and try again.&#x27;); }
     setProp_(&#x27;JOIN&#x27;, &#x27;null&#x27;);
-    return { ok: true, adminKey: prop_(&#x27;ADMIN_KEY&#x27;), pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; };
+    // each computer gets its own key, so the admin can remove it later
+    const token = Utilities.getUuid().replace(/-/g, &#x27;&#x27;) + Utilities.getUuid().replace(/-/g, &#x27;&#x27;).slice(0, 8);
+    const d = devices_(); d[devId_(req)] = { h: sha_(token), n: String(req.devName || &#x27;Computer&#x27;).slice(0, 60), a: Date.now(), l: Date.now() };
+    setProp_(&#x27;DEVICES&#x27;, JSON.stringify(d));
+    return { ok: true, adminKey: token, pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; };
   },
-  pinGet(req) { admin_(req); return { ok: true, pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; }; },
+  pinGet(req) { admin_(req); adminPin_(req); return { ok: true, pin: prop_(&#x27;PIN&#x27;) || &#x27;&#x27; }; },
+
+  // ---------- Admin: computers using the app, admin PIN ----------
+  devHello(req) {
+    const id = admin_(req), d = devices_();
+    if (d[id]) { d[id].l = Date.now(); if (req.devName) d[id].n = String(req.devName).slice(0, 60); setProp_(&#x27;DEVICES&#x27;, JSON.stringify(d)); }
+    return { ok: true, hasAdminPin: !!prop_(&#x27;ADMIN_PIN&#x27;) };
+  },
+  adminLogin(req) { admin_(req); adminPin_(req); return { ok: true }; },
+  adminSetPin(req) {
+    admin_(req);
+    if (prop_(&#x27;ADMIN_PIN&#x27;)) adminPin_(req); // changing needs the current admin PIN
+    const p = String(req.newPin || &#x27;&#x27;);
+    if (!/^\d{4,8}$/.test(p)) throw new Error(&#x27;The admin PIN must be 4 to 8 digits.&#x27;);
+    setProp_(&#x27;ADMIN_PIN&#x27;, sha_(&#x27;lp-admin:&#x27; + p));
+    return { ok: true };
+  },
+  adminReset(req) { // forgot the admin PIN: emailed code (joinStart) + new PIN
+    admin_(req);
+    const j = JSON.parse(prop_(&#x27;JOIN&#x27;) || &#x27;null&#x27;);
+    if (!j || Date.now() &gt; j.exp || j.tries &gt;= 5) throw new Error(&#x27;This code has expired. Ask for a new one.&#x27;);
+    if (sha_(String(req.code || &#x27;&#x27;).trim()) !== j.h) { j.tries++; setProp_(&#x27;JOIN&#x27;, JSON.stringify(j)); throw new Error(&#x27;Wrong code.&#x27;); }
+    const p = String(req.newPin || &#x27;&#x27;); if (!/^\d{4,8}$/.test(p)) throw new Error(&#x27;The admin PIN must be 4 to 8 digits.&#x27;);
+    setProp_(&#x27;JOIN&#x27;, &#x27;null&#x27;); setProp_(&#x27;ADMIN_PIN&#x27;, sha_(&#x27;lp-admin:&#x27; + p));
+    return { ok: true };
+  },
+  devList(req) {
+    const me = admin_(req); adminPin_(req);
+    const d = devices_();
+    return { ok: true, devices: Object.keys(d).map(function (k) { return { id: k, name: d[k].n, added: d[k].a, last: d[k].l, me: k === me }; }) };
+  },
+  devRemove(req) {
+    const me = admin_(req); adminPin_(req);
+    const d = devices_(), ids = req.all ? Object.keys(d).filter(function (k) { return k !== me; }) : [String(req.id || &#x27;&#x27;)];
+    if (ids.indexOf(me) &gt;= 0) throw new Error(&#x27;This is the computer you are using.&#x27;);
+    ids.forEach(function (k) { delete d[k]; });
+    setProp_(&#x27;DEVICES&#x27;, JSON.stringify(d));
+    if (req.all) { setProp_(&#x27;REMOTE_KEY&#x27;, &#x27;&#x27;); } // phone remotes stop too
+    return { ok: true, removed: ids.length };
+  },
 
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   // The recovery email is fixed to the owner&#x27;s Gmail; nobody can change it from the app
@@ -414,7 +459,25 @@ function remoteKey_(req) { const k = prop_(&#x27;REMOTE_KEY&#x27;); if (!k || St
 function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return (&#x27;0&#x27; + (b &amp; 255).toString(16)).slice(-2); }).join(&#x27;&#x27;); }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); }
-function admin_(req) { const k = prop_(&#x27;ADMIN_KEY&#x27;); if (!k || req.adminKey !== k) throw new Error(&#x27;Admin key does not match. Reconnect in Lalitha Presentation → Settings → Team uploads.&#x27;); }
+// Each computer has its own key (removable by the admin). Returns the computer&#x27;s id.
+function admin_(req) {
+  const k = prop_(&#x27;ADMIN_KEY&#x27;); if (!k) throw new Error(&#x27;Not set up yet.&#x27;);
+  const d = devices_(), h = sha_(String(req.adminKey || &#x27;&#x27;));
+  const ids = Object.keys(d);
+  for (var i = 0; i &lt; ids.length; i++) if (d[ids[i]].h === h) return ids[i];
+  if (!ids.length &amp;&amp; req.adminKey === k) { const id = devId_(req); d[id] = { h: h, n: String(req.devName || &#x27;First computer&#x27;).slice(0, 60), a: Date.now(), l: Date.now() }; setProp_(&#x27;DEVICES&#x27;, JSON.stringify(d)); return id; }
+  Utilities.sleep(500);
+  throw new Error(&#x27;REMOVED: This computer is not connected (or was removed by the admin). Settings → Admin → Email me a code to connect it.&#x27;);
+}
+function devices_() { return JSON.parse(prop_(&#x27;DEVICES&#x27;) || &#x27;{}&#x27;); }
+function devId_(req) { return String(req.dev || (&#x27;dev&#x27; + Date.now())).replace(/[^a-zA-Z0-9_-]/g, &#x27;&#x27;).slice(0, 40); }
+function adminPin_(req) {
+  const h = prop_(&#x27;ADMIN_PIN&#x27;);
+  if (!h) throw new Error(&#x27;NO_ADMIN_PIN: Create your admin PIN first.&#x27;);
+  const now = Date.now(), bad = JSON.parse(prop_(&#x27;ADMIN_BAD&#x27;) || &#x27;[]&#x27;).filter(function (t) { return now - t &lt; 900000; });
+  if (bad.length &gt;= 6) throw new Error(&#x27;Too many wrong admin PINs. Wait 15 minutes, or use Forgot admin PIN.&#x27;);
+  if (sha_(&#x27;lp-admin:&#x27; + String(req.apin || &#x27;&#x27;)) !== h) { bad.push(now); setProp_(&#x27;ADMIN_BAD&#x27;, JSON.stringify(bad)); Utilities.sleep(800); throw new Error(&#x27;Wrong admin PIN.&#x27;); }
+}
 function visitorKey_(req) {
   const k = prop_(&#x27;VISITOR_KEY&#x27;);
   if (!k || String(req.k || &#x27;&#x27;) !== k) { Utilities.sleep(800); throw new Error(&#x27;This sign-in link has expired. Please ask at the front desk.&#x27;); }
