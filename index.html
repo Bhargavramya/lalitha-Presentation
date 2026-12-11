@@ -3133,7 +3133,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.11.0';
+const APP_VERSION = '4.11.1';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -3158,7 +3158,7 @@ const DEFAULT_SETTINGS = {
   timer: {
     duration: 30, r15: 15, r45: 45, visitorSecs: 15, eduMin: 5, warnAt: 10, overtime: true, autoAdvance: 0, projectorClock: 'off',
     sweep: true, bar: true, zeroFlash: true, featureMin: 8,
-    topBar: true, chimeWarn: true, warnChimeAt: 5, chimeEnd: true, sound: 'bell', volume: 60
+    topBar: false, chimeWarn: true, warnChimeAt: 5, chimeEnd: true, sound: 'bell', volume: 60
   },
   slide: {
     textSize: 100, photoSide: 'left', photoShape: 'rounded', photoSize: 'M', upperName: true,
@@ -3367,7 +3367,8 @@ function applySettingsFix(st) {
     st.settings.slide.showCaption = false; st.settings.slide.showLeader = false; st.settings.slide.headMeetingNo = false;
     if (st.settings.theme) { st.settings.theme.bgAnimOn = 'all'; if (!st.settings.theme.bgAnim || st.settings.theme.bgAnim === 'none') st.settings.theme.bgAnim = 'waves'; }
   }
-  st.settingsRev = 5;
+  if ((st.settingsRev || 0) < 6) st.settings.timer.topBar = false; // one timer animation only: keep the original sweep
+  st.settingsRev = 6;
   return st;
 }
 function loadState() {
@@ -4822,7 +4823,7 @@ const SETTINGS_SCHEMA = [
     ['timer.overtime', 'Keep counting overtime on the laptop (+00:05)', 'toggle'],
     ['timer.autoAdvance', 'When time is up, go to the next speaker after', 'select', opt([0, 'Off'], [3, '3 seconds'], [5, '5 seconds'], [10, '10 seconds'])],
     ['timer.projectorClock', 'Countdown numbers on the projector', 'select', opt(['off', 'Hidden (colour sweep only)'], ['corner', 'Small, bottom right'], ['large', 'Large, top right'])],
-    ['timer.sweep', 'Background colour sweep', 'toggle'], ['timer.topBar', 'Big timer bar at the top of the slide (green → amber → red)', 'toggle'], ['timer.bar', 'Progress bar above footer', 'toggle'], ['timer.zeroFlash', 'Red pulse when time is up', 'toggle']
+    ['timer.sweep', 'Background colour sweep', 'toggle'], ['timer.topBar', 'Extra: big timer bar at the top of the slide (off = only the normal timer animation)', 'toggle'], ['timer.bar', 'Progress bar above footer', 'toggle'], ['timer.zeroFlash', 'Red pulse when time is up', 'toggle']
   ]},
   { id: 'sound', title: 'Chime & sounds', icon: 'sound', fields: [
     ['operator.sound', 'Laptop sounds', 'toggle'], ['timer.chimeWarn', 'Warning chime', 'toggle'],
@@ -7969,7 +7970,7 @@ function fxCheck(host) {
 // ---------- 1. Speaker timer bar (top of the slide, green → amber → red) ----------
 const TBAR_VIEWS = ['member', 'visitor', 'education'];
 function tbarHTML() {
-  return S().timer.topBar !== false && TBAR_VIEWS.includes(state.view) ? `<div class="stg-tbar js-tbarw"><div class="js-tbar"></div><span class="js-tbar-t"></span></div>` : '';
+  return S().timer.topBar === true && TBAR_VIEWS.includes(state.view) ? `<div class="stg-tbar js-tbarw"><div class="js-tbar"></div><span class="js-tbar-t"></span></div>` : '';
 }
 function tbarUpdate(remSec, pct, started) {
   const warn = +S().timer.warnAt || 10;
