@@ -41,7 +41,7 @@ button, summary, label, .no-select { -webkit-user-select: none; user-select: non
 .stage-host.full { position: fixed; inset: 0; }
 .stage-host.mini { aspect-ratio: 16 / 9; width: 100%; cursor: crosshair; }
 .stage-host.nocursor, .stage-host.nocursor * { cursor: none !important; }
-.zoomwrap { position: absolute; inset: 0; transition: transform .18s ease-out; will-change: transform; }
+.zoomwrap { position: absolute; inset: 0; transition: transform .18s ease-out; }
 .black-layer { position: absolute; inset: 0; background: #000; display: none; z-index: 20; }
 .ptr { position: absolute; display: none; z-index: 30; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .host-msg { position: absolute; inset: auto 0 24px 0; display: none; justify-content: center; z-index: 40; pointer-events: none; }
@@ -123,6 +123,8 @@ button, summary, label, .no-select { -webkit-user-select: none; user-select: non
 .sb-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 64px; }
 .sb-pill { display: inline-block; padding: .45em 1.1em; border-radius: 999px; background: #fef2f2; border: 1px solid #fecaca; color: var(--brand); font-size: .875em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 22px; }
 .sb-card { border-radius: 24px; padding: 26px 40px; background: rgba(255,255,255,.85); border: 1px solid #f3f4f6; }
+.ty-big { font-size: 9em !important; line-height: 1 !important; margin-top: 18px !important; }
+.ty-chapter { font-size: 3.4em; font-weight: 900; color: var(--brand); letter-spacing: .02em; margin: 6px 0 22px; text-align: center; }
 .sb-title { font-size: 4.4em; font-weight: 900; letter-spacing: -.02em; margin: 0; line-height: 1.05; }
 .sb-title .r { color: var(--brand); }
 .sb-welcome { font-size: 1.5em; font-weight: 700; margin: .6em 0 0; color: #111827; }
@@ -3133,7 +3135,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.13.0';
+const APP_VERSION = '4.14.0';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -4049,7 +4051,7 @@ function footerHTML(right) {
   const c = S().chapter;
   if (!S().slide.showFooter) return '';
   const left = c.footer || `${chapterLabel()} • MEETING NO. ${c.meetingNo} • ${c.venue}`;
-  const maker = S().slide.showMaker !== false ? `<span class="ft-maker"><img src="logos/lalitha-icon.png" alt="">Lalitha Event Decors</span>` : '';
+  const maker = ''; // your branding is only in the opening and closing animations
   return `<footer class="stg-foot">${S().timer.bar ? `<div class="foot-track"><div class="js-bar"></div></div>` : ''}<span>${esc(left)}</span><span class="ft-right">${esc(right || '')}${maker}</span></footer>`;
 }
 function clockHTML() {
@@ -4117,17 +4119,16 @@ function standbyHTML() {
       ${makerLineHTML()}
     </main>${footerHTML(sb.showMemberCount ? state.members.length + ' MEMBERS' : '')}`;
 }
-const makerLineHTML = () => S().slide.showMaker === false ? '' : `<div class="sb-by an-5"><img src="logos/lalitha-icon.png" alt="">Presentation by <b>Lalitha Event Decors</b><span class="sb-web">www.lalithaeventdecors.com</span></div>`;
+const makerLineHTML = () => ''; // branding only in the opening and closing animations
 function summarySlideHTML() {
   const st = meetingStats(), c = S().chapter;
   const tile = (n, l) => `<div class="sum-tile"><div class="sum-n">${n}</div><div class="sum-l">${l}</div></div>`;
   return `${bgHTML()}${topbarHTML()}<header class="stg-head">${brandHTML(44)}${badgeHTML(62)}</header>
     <main class="sb-main">
       <div class="sb-pill an-1">MEETING NO. ${esc(c.meetingNo)} • THANK YOU</div>
-      <h1 class="sb-title an-2">Thank you, <span class="r">${esc(chapterLabel())}</span>!</h1>
-      <div class="sum-tiles an-3">${tile(st.spoken.length, 'Members presented')}${tile(st.present, 'Members present')}${tile(st.visitors.length, 'Visitors & guests')}</div>
+      <h1 class="sb-title ty-big an-2">Thank you</h1>
+      <div class="ty-chapter an-3">${esc(chapterLabel())}</div>
       <div class="sb-strip an-4">${esc(c.motto)}${c.day ? ' • Next meeting: ' + esc(c.day) + ' ' + esc(c.time) : ''}</div>
-      ${makerLineHTML()}
     </main>${footerHTML('')}`;
 }
 function shuffleHTML() {
@@ -4193,9 +4194,16 @@ function fitHost(host) {
   const stg = host.querySelector('.stg'); if (!stg) return;
   const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
   const s = Math.min(W / 1280, H / 720);
-  stg.style.transform = `translate(-50%,-50%) scale(${s})`;
+  // zoom re-draws text and shapes at the screen's own pixels (sharp on 4K); old browsers fall back to scale
+  if (CSS.supports && CSS.supports('zoom', '2')) {
+    stg.style.transform = 'none'; stg.style.zoom = s;
+    stg.style.left = Math.round((W - 1280 * s) / 2) / s + 'px'; stg.style.top = Math.round((H - 720 * s) / 2) / s + 'px';
+  } else stg.style.transform = `translate(-50%,-50%) scale(${s})`;
   const pp = host.querySelector('.mv-pptx');
-  if (pp) { const sc = Math.min(W / 1280, H / 720); pp.style.transform = `translate(-50%,-50%) scale(${sc})`; }
+  if (pp) {
+    if (CSS.supports && CSS.supports('zoom', '2')) { pp.style.transform = 'none'; pp.style.zoom = s; pp.style.left = Math.round((W - 1280 * s) / 2) / s + 'px'; pp.style.top = Math.round((H - 720 * s) / 2) / s + 'px'; }
+    else pp.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
 }
 function renderStage(host, mini) {
   try { renderStageInner(host, mini); } finally { if (!mini) fxCheck(host); }
@@ -4656,6 +4664,7 @@ function launchProjectorWindow() {
   const url = location.href.split('?')[0].split('#')[0] + '?stage=1';
   // already open: bring it to the front instead of opening a second one
   if (projWin && !projWin.closed) { try { projWin.focus(); } catch (e) { } return toast('Projector is already open'); }
+  showLogoSlide(); // every presentation starts on the BNI slide; pick other slides when you want
   if (window.lalithaDesktop) {
     projWin = window.open(url, 'BNI_Nucleus_Vizag_Projector', 'width=1280,height=720');
     return toast(projWin ? 'Projector is full screen on the HDMI screen' : 'Could not open the projector');
@@ -4844,7 +4853,7 @@ const SETTINGS_SCHEMA = [
     ['slide.qr', 'QR code on member slides', 'select', opt(['off', 'Off'], ['whatsapp', 'WhatsApp (from phone number)'], ['website', 'Website'], ['auto', 'WhatsApp, or website if no phone'])],
     ['slide.showProducts', 'Show product / work photos', 'toggle'],
     ['slide.showStats', "Show 121's, referrals and TYFCB", 'toggle'],
-    ['slide.showMaker', 'Show "Lalitha Event Decors" on the slides (footer, welcome and thank-you)', 'toggle']
+    ['projector.intro', 'Opening animation (your logo + Welcome)', 'toggle']
   ]},
   { id: 'show', title: 'Show / hide on member slide', icon: 'eye', fields: [
     ['slide.showPhoto', 'Photo', 'toggle'], ['slide.showLogo', 'Company logo badge', 'toggle'], ['slide.showCaption', 'Name under the photo', 'toggle'],
@@ -5333,7 +5342,7 @@ function updatePreviews() {
 }
 function handleImageFile(e, kind) {
   const file = e.target.files && e.target.files[0]; if (!file) return;
-  compressImage(file, kind === 'photo' ? 520 : 280, kind === 'photo' ? 'image/jpeg' : 'image/png')
+  compressImage(file, kind === 'photo' ? 900 : 600, kind === 'photo' ? 'image/jpeg' : 'image/png')
     .then(u => { if (kind === 'photo') tempPhoto = u; else tempLogo = u; updatePreviews(); })
     .catch(() => toast('Could not read that image. Use JPG or PNG.'));
 }
@@ -6373,7 +6382,7 @@ function slAdd(type, shape) {
 }
 async function storeSlideImage(file) {
   const isPng = /png|svg|webp/.test(file.type);
-  const url = await compressImage(file, 1920, isPng ? 'image/png' : 'image/jpeg', 0.88);
+  const url = await compressImage(file, 3840, isPng ? 'image/png' : 'image/jpeg', 0.88);
   const blob = await dataURLToBlob(url);
   const key = uid('slimg_'); await idbPut(key, blob);
   const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res([4, 3]); im.src = url; });
@@ -6712,7 +6721,7 @@ function decorateStage(stg) {
   stg.classList.toggle('theme-dark', !!t.dark);
   stg.classList.add('design-' + (t.design || 'classic'));
   // the BNI logo and Meeting No. slides are designed centred: they keep their own layout
-  stg.classList.toggle('raise', !!S().projector.raise && !['logo', 'meetingno'].includes(state.view));
+  stg.classList.toggle('raise', !!S().projector.raise && !['logo', 'meetingno', 'summary'].includes(state.view));
   const ba = t.bgAnim || 'none', titleSlide = !['member', 'visitor', 'media', 'custom', 'anthem'].includes(state.view);
   if (ba !== 'none' && S().anim.level !== 'off' && (t.bgAnimOn === 'all' ? state.view !== 'media' : titleSlide))
     stg.insertAdjacentHTML('afterbegin', `<div class="stg-anim ba-${ba}" style="--ba-strength:${({ faint: .25, light: .45, normal: .8 })[t.bgAnimStrength || 'light'] || .45}"><i></i><i></i><i></i></div>`);
@@ -7352,7 +7361,7 @@ function openQuickAdd(then) {
 async function qaSetPhoto(file) {
   if (!file) return;
   try {
-    qaPhoto = await compressImage(file, 520);
+    qaPhoto = await compressImage(file, 900);
     const box = $('#qaPhotoBox'); box.querySelector('span,img')?.remove();
     box.insertAdjacentHTML('afterbegin', `<img src="${qaPhoto}" class="w-full h-full object-cover">`);
   } catch (e) { toast('Could not read that photo'); }
@@ -8046,8 +8055,7 @@ function fxHTML(kind) {
       <div class="fx-name">Presentation by <b>Lalitha Event Decors</b></div>
       <div class="fx-web">www.lalithaeventdecors.com</div></div>`;
   return `<div class="fx-in fx-intro">${logo}
-      <div class="fx-name"><b>Lalitha Event Decors</b></div>
-      <div class="fx-web">presents</div>
+      <div class="fx-thanks">Welcome</div>
       <div class="fx-line"></div></div>`;
 }
 // called after every stage render (projector + preview)
@@ -8216,7 +8224,7 @@ function drawHTML() {
   return `${bgHTML()}${topbarHTML()}<header class="stg-head">${brandHTML(44)}<div class="stg-head-rr"><div class="stg-head-r"><div class="h1">${esc(d.title)}</div></div>${badgeHTML(62)}</div></header>
     <main class="dr-main">
       <div class="dr-wheel"><svg viewBox="0 0 640 640"><circle cx="320" cy="320" r="312" fill="#fff" stroke="#e5e7eb" stroke-width="6"/><g class="js-wheel">${slices}</g>
-        <circle cx="320" cy="320" r="46" fill="#fff" stroke="#CF2030" stroke-width="6"/><image href="logos/lalitha-icon.png" x="290" y="290" width="60" height="60"/></svg>
+        <circle cx="320" cy="320" r="46" fill="#fff" stroke="#CF2030" stroke-width="6"/></svg>
         <div class="dr-ptr"></div></div>
       <div class="dr-win js-drwin">
         <div class="sb-pill">WINNER</div>
@@ -8346,16 +8354,27 @@ function openStopSheet() {
   openSheet(`<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-black">Stop the presentation?</h2><button onclick="closeSheet()" class="p-2 rounded-lg hover:bg-gray-100" aria-label="Close">${ic('x')}</button></div>
     <p class="text-sm text-gray-600 mb-4">This closes the projector page. Your members, visitors and settings stay saved.</p>
     <div class="grid gap-2">
-      <button onclick="closeSheet(); stopPresentation(true)" class="${BTN_RED} py-3 text-sm">${ic('star')} Thank-you slide &amp; closing animation, then close</button>
+      <button onclick="closeSheet(); stopPresentation(true)" class="${BTN_RED} py-3 text-sm">${ic('star')} Show thank-you slide (then close)</button>
       <button onclick="closeSheet(); stopPresentation(false)" class="${BTN_DARK} py-3 text-sm">${ic('x')} Close the projector now</button>
       <button onclick="closeSheet()" class="${BTN_LIGHT} py-3 text-sm">Keep presenting</button>
     </div>`);
 }
 let stopT = null;
+// the thank-you slide stays on the projector until you press Close slide
+function openCloseSlideAsk() {
+  if (!projectorLive()) return;
+  openSheet(`<div class="text-center">
+      <h2 class="text-lg font-black">The thank-you slide is on the projector</h2>
+      <p class="text-sm text-gray-600 mt-1">It stays there until you close it.</p>
+      <div class="grid gap-2 mt-4">
+        <button onclick="closeSheet(); stopPresentation(false)" class="${BTN_RED} py-3 text-sm">${ic('x')} Close slide — close the projector</button>
+        <button onclick="closeSheet()" class="${BTN_LIGHT} py-3 text-sm">Keep it showing</button>
+      </div></div>`);
+}
 function stopPresentation(withOutro) {
   clearTimeout(stopT);
   if (state.timer.running) toggleTimer();
-  if (withOutro) { showSummarySlide(); toast('Closing the projector after the closing animation…'); stopT = setTimeout(() => stopPresentation(false), 5200); return; }
+  if (withOutro) { showSummarySlide(); stopT = setTimeout(openCloseSlideAsk, 3800); return; }
   liveEnd(true); // closing the meeting ends the live-share link
   send({ type: 'STAGE_CLOSE' });
   setTimeout(() => { try { if (projWin && !projWin.closed) projWin.close(); } catch (e) { } projWin = null; lastProjectorBeat = 0; updateConn(); }, 250);
@@ -8372,7 +8391,6 @@ function stageAskClose(ended) {
   d.id = 'stageCloseAsk';
   d.className = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/60';
   d.innerHTML = `<div class="bg-white rounded-3xl shadow-2xl p-7 w-[min(92vw,440px)] text-center">
-    <img src="logos/lalitha-icon.png" alt="" class="h-12 w-12 mx-auto">
     <h2 class="text-xl font-black mt-3">${ended ? 'Presentation ended' : 'Stop the presentation?'}</h2>
     <p class="text-sm text-gray-600 mt-1">${ended ? 'You can close this projector page now.' : 'You left full screen. Close the projector page, or go back to the slides.'}</p>
     <div class="grid gap-2 mt-5">
