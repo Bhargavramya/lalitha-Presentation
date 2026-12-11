@@ -14,6 +14,7 @@
 
 const FOLDER_NAME = 'BNI Nucleus Uploads';
 const CHUNK_MAX = 8 * 1024 * 1024;
+const RECOVERY_EMAIL = 'bhargavmail93@gmail.com'; // Forgot PIN codes always go here
 
 function doGet() {
   return out_({ ok: true, app: 'bni-nucleus-uploads', ready: !!prop_('ADMIN_KEY') });
@@ -258,16 +259,11 @@ const ACTIONS = {
   },
 
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
-  setRecovery(req) {
-    admin_(req);
-    const email = String(req.email || '').trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('That email does not look right.');
-    setProp_('RECOVERY_EMAIL', email);
-    return { ok: true };
-  },
+  // The recovery email is fixed to the owner's Gmail; nobody can change it from the app
+  setRecovery(req) { admin_(req); return { ok: true, email: RECOVERY_EMAIL }; },
   sendRecovery(req) {
     admin_(req);
-    const to = prop_('RECOVERY_EMAIL') || 'bhargavmail93@gmail.com';
+    const to = RECOVERY_EMAIL;
     if (!to) throw new Error('No recovery email saved yet. Add it in Settings → App lock.');
     const now = Date.now(), sent = JSON.parse(prop_('RECOVERY_SENT') || '[]').filter(function (t) { return now - t < 3600000; });
     if (sent.length >= 4) throw new Error('Too many codes asked in the last hour. Please wait and try again.');

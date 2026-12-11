@@ -3152,7 +3152,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.16.1';
+const APP_VERSION = '4.16.2';
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -9018,7 +9018,9 @@ function showLock(then) {
     }
   });
 }
-// First time on this computer: make a PIN and add the recovery email
+// The recovery email is fixed: Forgot PIN always goes to the owner's Gmail and can't be changed in the app
+const RECOVERY_EMAIL = 'bhargavmail93@gmail.com';
+// First time on this computer: make a PIN (recovery email is fixed)
 function showLockSetup(then, fromSettings) {
   const el = lockShell(`<h1 class="lock-h">Create your app PIN</h1>
     <p class="lock-sub">You will type it each time the app opens on this computer.</p>
@@ -9031,7 +9033,7 @@ function showLockSetup(then, fromSettings) {
     wirePad(el2, first.length, async (second, clear2) => {
       if (second !== first) { clear2(); shake(el2); $('#lockMsg').textContent = 'The two PINs are different. Try again.'; return; }
       await setPin(first);
-      showRecoveryEmailStep(then);
+      S().lock.email = RECOVERY_EMAIL; saveAndSync(); lockAfter = then; finishLockSetup();
     });
   });
 }
@@ -9047,13 +9049,7 @@ function showRecoveryEmailStep(then) {
   setTimeout(() => el.querySelector('input').focus(), 60);
 }
 let lockAfter = null;
-async function saveRecoveryEmail(email, finishing) {
-  email = String(email || '').trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Please type a valid email');
-  S().lock.email = email; saveAndSync();
-  if (upReady()) api('setRecovery', { adminKey: S().uploads.adminKey, email }).then(() => toast('Recovery email saved to your Google script')).catch(e => toast('Could not save to Google script: ' + e.message, 5000));
-  if (finishing) finishLockSetup(); else refreshSettings();
-}
+function saveRecoveryEmail() { S().lock.email = RECOVERY_EMAIL; saveAndSync(); toast('The recovery email is fixed to ' + RECOVERY_EMAIL); }
 function finishLockSetup() {
   markUnlocked(); $('#lockScreen')?.remove(); startIdleLock();
   toast(upReady() ? 'App lock is on' : 'App lock is on. Connect Team uploads so Forgot PIN can email you a code.', 6000);
@@ -9125,7 +9121,7 @@ function lockSettingsHTML() {
     </div>
     ${on ? `<div class="flex flex-wrap gap-2"><button onclick="changePin()" class="${BTN_LIGHT}">${ic('edit')} Change PIN</button><button onclick="turnOffLock()" class="${BTN_LIGHT} text-red-600">Turn off app lock</button></div>` : ''}
     <div><label class="text-xs font-bold text-gray-600">Recovery email (Forgot PIN sends a code here)</label>
-      <div class="flex gap-2 mt-1"><input id="lockEmail" type="email" inputmode="email" value="${esc(L.email || '')}" placeholder="you@gmail.com" class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 text-[16px] sm:text-sm focus:outline-none focus:border-[#CF2030]"><button onclick="saveRecoveryEmail($('#lockEmail').value)" class="${BTN_LIGHT}">Save</button></div>
+      <div class="mt-1 px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-700 flex items-center gap-2">${ic('lock')} ${esc(RECOVERY_EMAIL)} <span class="text-[11px] font-normal text-gray-500">(fixed — can't be changed)</span></div>
       <p class="text-[11px] mt-1 ${upReady() ? 'text-gray-500' : 'text-amber-700'}">${upReady() ? 'The code is emailed by your own Google script, from your Gmail. Free.' : 'Connect Team uploads above so Forgot PIN can email you.'}</p></div>
     <div><label class="text-xs font-bold text-gray-600">Lock by itself when not used for</label>
       <select onchange="S().lock.idleMin=+this.value; saveAndSync(); startIdleLock()" class="mt-1 px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-[16px] sm:text-sm">${[[0, 'Never (only when the app opens)'], [5, '5 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour']].map(([v, l]) => `<option value="${v}" ${+L.idleMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -9145,8 +9141,9 @@ function turnOffLock() { askCurrentPin('Turn off app lock', () => { S().lock.opt
 
 function syncRecoveryEmail() {
   const L = S().lock;
-  if (!upReady() || !L.email || L.emailSent === L.email) return;
-  api('setRecovery', { adminKey: S().uploads.adminKey, email: L.email }).then(() => { L.emailSent = L.email; saveAndSync(); }).catch(() => { });
+  L.email = RECOVERY_EMAIL;
+  if (!upReady() || L.emailSent === L.email) return;
+  api('setRecovery', { adminKey: S().uploads.adminKey, email: RECOVERY_EMAIL }).then(() => { L.emailSent = L.email; saveAndSync(); }).catch(() => { });
 }
 
 // =========================================================================
