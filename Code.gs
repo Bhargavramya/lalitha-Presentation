@@ -190,6 +190,72 @@ const ACTIONS = {
     return { ok: true, counts: counts, total: Object.keys(v).length };
   },
 
+  // Live share: a member uploads photos from their phone during the meeting and presents them with the same link.
+  // The link works only while you keep live share on (closing the meeting ends it), and at most 6 hours.
+  liveOpen(req) {
+    admin_(req);
+    const code = String(req.code || '');
+    if (code.length < 10) throw new Error('Live share code too short.');
+    const names = (req.names || []).slice(0, 200).map(function (n) { return String(n).slice(0, 80); });
+    setProp_('LIVE', JSON.stringify({ code: code, open: true, exp: Date.now() + 6 * 3600000, names: names }));
+    const c = CacheService.getScriptCache(); c.remove('lq'); c.remove('lstate');
+    return { ok: true };
+  },
+  liveClose(req) {
+    admin_(req);
+    setProp_('LIVE', JSON.stringify({ code: '', open: false }));
+    const c = CacheService.getScriptCache(); c.remove('lq'); c.remove('lstate');
+    return { ok: true };
+  },
+  liveInfo(req) {
+    const s = live_(req);
+    return { ok: true, names: s.names || [], state: JSON.parse(CacheService.getScriptCache().get('lstate') || 'null') };
+  },
+  livePhoto(req) {
+    live_(req);
+    const tok = String(req.token || ''), name = String(req.name || '').slice(0, 80);
+    if (!/^[a-f0-9]{16,40}$/.test(tok) || !name) throw new Error('Please type your name first.');
+    const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(String(req.data || ''));
+    if (!m) throw new Error('Only photos can be shared here.');
+    if (m[2].length > 4500000) throw new Error('This photo is too big.');
+    const dir = sysFolder_(), it = dir.getFoldersByName('live'), live = it.hasNext() ? it.next() : dir.createFolder('live');
+    const f = live.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), 'image/' + m[1], 'live-' + Date.now() + '.' + (m[1] === 'png' ? 'png' : 'jpg')));
+    f.setDescription(JSON.stringify({ live: true, token: tok, name: name }));
+    liveQ_({ t: 'photo', id: f.getId(), token: tok, name: name });
+    return { ok: true, id: f.getId() };
+  },
+  liveCmd(req) {
+    live_(req);
+    const cmd = String(req.cmd || ''), tok = String(req.token || '');
+    if (['request', 'next', 'prev', 'go', 'stop'].indexOf(cmd) < 0 || !/^[a-f0-9]{16,40}$/.test(tok)) throw new Error('Unknown button.');
+    liveQ_({ t: 'cmd', cmd: cmd, arg: req.arg === undefined ? null : Number(req.arg) || 0, token: tok, name: String(req.name || '').slice(0, 80) });
+    return { ok: true, state: JSON.parse(CacheService.getScriptCache().get('lstate') || 'null') };
+  },
+  livePoll(req) {
+    admin_(req);
+    const c = CacheService.getScriptCache();
+    if (req.state) c.put('lstate', JSON.stringify(req.state).slice(0, 90000), 21600);
+    const lock = LockService.getScriptLock(); lock.waitLock(5000);
+    const q = JSON.parse(c.get('lq') || '[]'); c.remove('lq');
+    lock.releaseLock();
+    return { ok: true, events: q };
+  },
+  liveList(req) {
+    admin_(req);
+    const it = sysFolder_().getFoldersByName('live'), files = [];
+    if (!it.hasNext()) return { ok: true, files: files };
+    const all = it.next().getFiles();
+    while (all.hasNext()) { const f = all.next(); let meta = {}; try { meta = JSON.parse(f.getDescription() || '{}'); } catch (e) { } files.push({ id: f.getId(), name: f.getName(), size: f.getSize(), created: f.getDateCreated().getTime(), uploader: meta.name || '' }); }
+    return { ok: true, files: files };
+  },
+  liveGet(req) {
+    admin_(req);
+    const f = DriveApp.getFileById(String(req.id));
+    let meta = {}; try { meta = JSON.parse(f.getDescription() || '{}'); } catch (e) { }
+    if (!meta.live) throw new Error('Not a live-share photo.');
+    return { ok: true, data: Utilities.base64Encode(f.getBlob().getBytes()), mimeType: f.getMimeType() };
+  },
+
   // App lock: Forgot PIN sends a 6-digit code to the recovery email, from your own Gmail
   setRecovery(req) {
     admin_(req);
@@ -289,6 +355,16 @@ const ACTIONS = {
 };
 
 // ---------- helpers ----------
+function live_(req) {
+  const s = JSON.parse(prop_('LIVE') || 'null');
+  if (!s || !s.open || !s.code || String(req.c || '') !== s.code || Date.now() > s.exp) { Utilities.sleep(500); throw new Error('This live-share link has expired. Ask the presenter for the new QR code.'); }
+  return s;
+}
+function liveQ_(ev) {
+  const c = CacheService.getScriptCache(), lock = LockService.getScriptLock(); lock.waitLock(8000);
+  try { const q = JSON.parse(c.get('lq') || '[]'); ev.at = Date.now(); q.push(ev); c.put('lq', JSON.stringify(q.slice(-60)), 3600); }
+  finally { lock.releaseLock(); }
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function remoteKey_(req) { const k = prop_('REMOTE_KEY'); if (!k || String(req.rk || '') !== k) throw new Error('This remote link has expired. Ask for the new link.'); }
 function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
