@@ -3198,7 +3198,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.22.1';
+const APP_VERSION = '4.22.2';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -9184,19 +9184,30 @@ const FEST_THEMES = {
 };
 // festivals that move every year (Telugu/Andhra calendar where it differs). Add next year's in Settings, or ask for an update.
 const FEST_DATES = [
-  ['2027-01-14', 'Bhogi', 'kites'], ['2027-01-15', 'Makar Sankranti', 'kites'], ['2027-01-16', 'Kanuma', 'kites'],
-  ['2027-03-06', 'Maha Shivaratri', 'petals'], ['2027-03-10', 'Eid-ul-Fitr', 'moon'], ['2027-03-22', 'Holi', 'holi'], ['2027-03-28', 'Easter', 'petals'],
-  ['2027-04-07', 'Ugadi', 'petals'], ['2027-04-14', 'Tamil New Year & Vishu', 'petals'], ['2027-04-15', 'Sri Rama Navami', 'petals'], ['2027-04-20', 'Hanuman Jayanti', 'petals'],
-  ['2027-05-08', 'Akshaya Tritiya', 'petals'], ['2027-07-18', 'Guru Purnima', 'petals'], ['2027-08-13', 'Varalakshmi Vratam', 'petals'],
-  ['2027-08-17', 'Raksha Bandhan', 'petals'], ['2027-08-25', 'Krishna Janmashtami', 'petals'], ['2027-09-04', 'Vinayaka Chavithi', 'petals'], ['2027-09-12', 'Onam', 'petals'],
-  ['2027-10-01', 'Navaratri', 'petals'], ['2027-10-07', 'Durga Ashtami', 'petals'], ['2027-10-09', 'Dasara', 'petals'], ['2027-10-18', 'Karva Chauth', 'diya'],
-  ['2027-10-27', 'Dhanteras', 'diya'], ['2027-10-28', 'Naraka Chaturdashi', 'diya'], ['2027-10-29', 'Diwali', 'diya'], ['2027-10-31', 'Bhai Dooj', 'diya']
+  ['2027-01-14', 'Bhogi', 'kites'], ['2027-01-14', 'Lohri', 'diya'], ['2027-01-15', 'Makar Sankranti / Pongal', 'kites'], ['2027-01-16', 'Kanuma', 'kites'],
+  ['2027-02-11', 'Vasant Panchami', 'petals'], ['2027-03-06', 'Maha Shivaratri', 'petals'], ['2027-03-10', 'Eid-ul-Fitr', 'moon'],
+  ['2027-03-22', 'Holika Dahan', 'diya'], ['2027-03-23', 'Holi', 'holi'], ['2027-03-26', 'Good Friday', 'leaves'], ['2027-03-28', 'Easter', 'petals'],
+  ['2027-04-07', 'Ugadi / Gudi Padwa', 'petals'], ['2027-04-14', 'Vaisakhi / Tamil New Year / Vishu', 'petals'], ['2027-04-15', 'Sri Rama Navami', 'petals'],
+  ['2027-04-19', 'Mahavir Jayanti', 'petals'], ['2027-04-20', 'Hanuman Jayanti', 'petals'], ['2027-05-08', 'Akshaya Tritiya', 'petals'],
+  ['2027-05-17', 'Bakrid (Eid-ul-Adha)', 'moon'], ['2027-05-20', 'Buddha Purnima', 'petals'], ['2027-06-16', 'Muharram', 'moon'],
+  ['2027-07-05', 'Jagannath Rath Yatra', 'petals'], ['2027-07-18', 'Guru Purnima', 'petals'], ['2027-08-13', 'Varalakshmi Vratam', 'petals'],
+  ['2027-08-15', 'Milad-un-Nabi', 'moon'], ['2027-08-17', 'Raksha Bandhan', 'petals'], ['2027-08-25', 'Krishna Janmashtami', 'petals'],
+  ['2027-09-04', 'Vinayaka Chavithi', 'petals'], ['2027-09-12', 'Onam', 'petals'], ['2027-10-01', 'Navaratri begins', 'petals'], ['2027-10-07', 'Durga Ashtami', 'petals'],
+  ['2027-10-09', 'Dasara', 'petals'], ['2027-10-18', 'Karva Chauth', 'diya'], ['2027-10-27', 'Dhanteras', 'diya'], ['2027-10-28', 'Naraka Chaturdashi', 'diya'],
+  ['2027-10-29', 'Diwali', 'diya'], ['2027-10-30', 'Govardhan Puja', 'diya'], ['2027-10-31', 'Bhai Dooj', 'diya'], ['2027-11-04', 'Chhath Puja', 'diya'],
+  ['2027-11-14', 'Karthika Purnima / Guru Nanak Jayanti', 'diya']
 ];
 // same date every year
-const FEST_FIXED = [['01-01', 'New Year', 'fireworks'], ['01-26', 'Republic Day', 'tricolor'], ['02-14', "Valentine's Day", 'hearts'], ['03-08', "International Women's Day", 'purple'],
-  ['04-22', 'Earth Day', 'leaves'], ['06-05', 'World Environment Day', 'leaves'], ['06-21', 'International Yoga Day', 'leaves'], ['07-01', "Doctors' Day", 'confetti'],
-  ['08-15', 'Independence Day', 'tricolor'], ['09-05', "Teachers' Day", 'confetti'], ['09-15', "Engineers' Day", 'confetti'], ['10-02', 'Gandhi Jayanti', 'tricolor'],
-  ['11-14', "Children's Day", 'confetti'], ['12-25', 'Christmas', 'snow'], ['12-31', "New Year's Eve", 'fireworks']];
+const FEST_FIXED = [['01-01', 'New Year', 'fireworks'], ['01-12', 'National Youth Day', 'confetti'], ['01-15', 'Army Day', 'tricolor'], ['01-16', 'National Startup Day', 'confetti'],
+  ['01-24', 'National Girl Child Day', 'purple'], ['01-25', 'National Voters Day', 'tricolor'], ['01-26', 'Republic Day', 'tricolor'], ['01-30', "Martyrs' Day", 'tricolor'],
+  ['02-14', "Valentine's Day", 'hearts'], ['02-28', 'National Science Day', 'confetti'], ['03-08', "International Women's Day", 'purple'], ['03-15', 'World Consumer Rights Day', 'confetti'],
+  ['03-22', 'World Water Day', 'snow'], ['04-07', 'World Health Day', 'leaves'], ['04-14', 'Ambedkar Jayanti', 'tricolor'], ['04-22', 'Earth Day', 'leaves'],
+  ['05-01', 'Labour Day', 'confetti'], ['06-05', 'World Environment Day', 'leaves'], ['06-21', 'International Yoga Day', 'leaves'], ['06-27', 'MSME Day', 'confetti'],
+  ['07-01', "Doctors' Day & CA Day", 'confetti'], ['08-07', 'National Handloom Day', 'petals'], ['08-15', 'Independence Day', 'tricolor'], ['08-21', "World Entrepreneurs' Day", 'confetti'],
+  ['08-29', 'National Sports Day', 'confetti'], ['09-05', "Teachers' Day", 'confetti'], ['09-14', 'Hindi Diwas', 'tricolor'], ['09-15', "Engineers' Day", 'confetti'],
+  ['09-27', 'World Tourism Day', 'kites'], ['10-02', 'Gandhi Jayanti', 'tricolor'], ['10-08', 'Air Force Day', 'tricolor'], ['10-16', 'World Food Day', 'leaves'],
+  ['11-01', 'Andhra Pradesh Formation Day', 'tricolor'], ['11-14', "Children's Day", 'confetti'], ['11-26', 'Constitution Day', 'tricolor'], ['12-04', 'Navy Day', 'tricolor'],
+  ['12-22', 'National Mathematics Day', 'confetti'], ['12-23', "Farmers' Day (Kisan Diwas)", 'leaves'], ['12-25', 'Christmas', 'snow'], ['12-31', "New Year's Eve", 'fireworks']];
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function weekStart(d = new Date()) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; } // Monday
 const weekKey = () => iso(weekStart());
@@ -9239,7 +9250,9 @@ function festLayerHTML() {
 }
 function festGreetHTML(cls) {
   const f = activeFest(); if (!f || !f.name || S().fest.greet === false) return '';
-  const n = f.name, plain = /Day$|Eve$|Jayanti$/.test(n) && !/Republic|Independence|Gandhi/.test(n);
+  const n = f.name;
+  if (/Martyrs|Muharram|Good Friday/.test(n)) return `<div class="fest-greet ${cls || ''}">${esc(/Martyrs/.test(n) ? 'Remembering our martyrs' : 'Observing ' + n)}</div>`;
+  const plain = /Day|Eve$|Jayanti|Diwas/.test(n) && !/Republic|Independence|Gandhi/.test(n);
   const text = /Republic|Independence/.test(n) ? `Happy ${n}!` : /Gandhi/.test(n) ? `Remembering Bapu on ${n}` : `Wishing everyone a Happy ${n}!`;
   return `<div class="fest-greet ${cls || ''}">${esc(plain ? `Happy ${n}!` : text)}</div>`;
 }
@@ -9357,7 +9370,7 @@ function festSettingsHTML() {
         <button onclick="festTry('${e.theme}', '${esc(e.name).replace(/'/g, '&#39;')}')" class="${BTN_LIGHT}">${ic('eye')} Try</button>${e.custom ? `<button onclick="festRemoveCustom('${e.date}', '${esc(e.name).replace(/'/g, '&#39;')}')" aria-label="Remove" class="${BTN_LIGHT} text-red-700 px-2">${ic('trash')}</button>` : ''}</div>`).join('')}</div></div>
     <form onsubmit="event.preventDefault(); festAddCustom(this)" class="flex flex-wrap gap-2 items-end"><div class="flex-1 min-w-[140px]"><label class="text-xs font-bold text-gray-600">Add your own day</label><input name="n" required maxlength="40" placeholder="e.g. Chapter anniversary" class="w-full ${inp}"></div>
       <input name="d" type="date" required class="${inp}"><select name="t" class="${inp}">${Object.entries(FEST_THEMES).map(([id, [l]]) => `<option value="${id}">${esc(l)}</option>`).join('')}</select><button class="${BTN_RED}">${ic('plus')} Add</button></form>
-    <p class="text-[11px] text-gray-500">Moving festival dates are built in for 2027. Days with a fixed date (Republic Day, Women's Day, Christmas…) and Mother's / Father's Day work every year.</p></div>`;
+    <p class="text-[11px] text-gray-500">Built in: festivals for 2027 (dates as per the 2027 Government of India holiday list; Islamic dates depend on the moon and may move a day), and national & international days that come every year — Republic Day, Women's Day, Ambedkar Jayanti, Labour Day, MSME Day, Doctors' & CA Day, Teachers' Day, Engineers' Day, Constitution Day, Christmas and more, plus Mother's, Father's & Friendship Day.</p></div>`;
 }
 function festPickManual(v) {
   const F = S().fest;
