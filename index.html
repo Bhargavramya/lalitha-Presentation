@@ -3159,7 +3159,9 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.20.2';
+const APP_VERSION = '4.21.0';
+// what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
+const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
 const OLD_KEY = 'bni_nucleus_vizag_corporate_v2';
 const CHANNEL_NAME = 'bni_nucleus_vizag_corporate_channel';
@@ -4975,7 +4977,7 @@ function openSettings(section) {
   if (!dlAssets) loadDownloads().then(() => { if ($('#setBody') && $('[data-sec=desktop]')) refreshSettings(); });
   const old = $('#setBody'); if (old) closeSheet(old.closest('.fixed'));
   if (section) setGroup = groupOfSection(section);
-  openSheet(`${sheetHead('Settings', `<span class="inline-flex items-center gap-1.5"><img src="logos/lalitha-icon.png" alt="" class="h-4 w-4">Lalitha Presentation by B. Bhargav • v${APP_VERSION} • changes apply live on the projector</span>`)}
+  openSheet(`${sheetHead('Settings', `<span class="inline-flex items-center gap-1.5"><img src="logos/lalitha-icon.png" alt="" class="h-4 w-4">Lalitha Presentation by B. Bhargav • Version ${APP_VER_SHOW} • changes apply live on the projector</span>`)}
     <div class="flex flex-col sm:flex-row flex-1 min-h-0">
       <nav class="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-gray-200 p-3 space-y-1 bg-white">
         <div class="relative mb-2"><span class="absolute left-3 top-2.5 text-gray-400">${ic('search')}</span><input id="setSearch" placeholder="Search settings…" onfocus="this.select()" oninput="filterSettings(this.value)" class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-[16px] sm:text-sm focus:outline-none focus:border-[#CF2030]"></div>
@@ -8768,7 +8770,7 @@ function moreGroups() {
     ['App', [
       ['openPdfSheet()', 'download', 'Slides as PDF'],
       ...(S().lock.on && S().lock.hash ? [['lockNow()', 'lock', 'Lock the app']] : []),
-      ['updateApp()', 'refresh', 'Update app', 'v' + APP_VERSION]]]
+      ['updateApp()', 'refresh', 'Update app', 'Version ' + APP_VER_SHOW]]]
   ];
 }
 function openMoreSheet() {
@@ -9430,7 +9432,7 @@ function opHeaderHTML() {
   const item = (fn, icon, label) => `<button onclick="this.closest('details').open=false; ${fn}" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-100 text-left">${ic(icon)} ${label}</button>`;
   const newUp = uploadsList.filter(f => !state.imported[f.id]).length;
   return `<div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">${brandHTML(28)}<span class="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-gray-400" title="Lalitha Presentation — made by B. Bhargav"><img src="logos/lalitha-icon.png" alt="Lalitha" class="h-7 w-7"><span class="hidden xl:inline">Lalitha Presentation v${APP_VERSION}</span></span></div>
+    <div class="flex items-center gap-3">${brandHTML(28)}<span class="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-gray-400" title="Lalitha Presentation — made by B. Bhargav"><img src="logos/lalitha-icon.png" alt="Lalitha" class="h-7 w-7"><span class="hidden xl:inline">Lalitha Presentation ${APP_VER_SHOW}</span></span></div>
     <div class="flex items-center gap-2 flex-wrap justify-end max-sm:w-full max-sm:justify-start">
       <div class="flex rounded-xl border border-gray-300 overflow-hidden bg-white">
         <button id="undoBtn" onclick="undo()" ${undoStack.length ? '' : 'disabled'} title="Undo (Ctrl/⌘ + Z)" class="px-3 py-2.5 text-gray-700 hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-white">${ic('undo')}</button>
@@ -9651,17 +9653,16 @@ async function updateApp() {
   const b = $('#updAppBtn'); if (b) { b.disabled = true; b.innerHTML = `${ic('refresh')} Checking…`; }
   const done = t => { if (b) { b.disabled = false; b.innerHTML = `${ic('refresh')} Update app`; } if (t) toast(t, 4000); };
   if (!navigator.onLine) return done('No internet. Connect and try again.');
-  if (window.lalithaDesktop && window.lalithaDesktop.checkForUpdates) { try { window.lalithaDesktop.checkForUpdates(); } catch (e) { } }
   let latest = '';
   try { const t = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text(); latest = (t.match(/lalitha-presentation-([\d.]+)/) || [])[1] || ''; }
   catch (e) { return done('Could not reach GitHub. Try again in a minute.'); }
-  if (latest && verNum(latest) <= verNum(APP_VERSION)) return done(`You have the latest version (v${APP_VERSION})`);
-  if (b) b.innerHTML = `${ic('refresh')} Updating to v${latest || 'new'}…`;
+  if (latest && verNum(latest) <= verNum(APP_VERSION)) return done(`You have the latest version — Version ${APP_VER_SHOW}`);
+  if (b) b.innerHTML = `${ic('refresh')} Updating to Version ${(latest || '').split('.').slice(0, 2).join('.') || 'new'}…`;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { }
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { }
   try { for (const k of await caches.keys()) if (k.startsWith('lalitha-presentation-')) await caches.delete(k); } catch (e) { }
   send({ type: 'RELOAD' }); // projector window updates too
-  toast(`Updating to v${latest}… your members, files and settings are kept`, 4000);
+  toast(`Updating to Version ${latest.split('.').slice(0, 2).join('.')}… your members, files and settings are kept`, 4000);
   setTimeout(() => location.reload(), 900);
 }
 msgHandlers.RELOAD = () => { if (IS_STAGE) setTimeout(() => location.reload(), 600); };
