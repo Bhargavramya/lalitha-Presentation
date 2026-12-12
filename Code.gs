@@ -268,8 +268,7 @@ const ACTIONS = {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     setProp_('JOIN', JSON.stringify({ h: sha_(code), exp: now + 15 * 60000, tries: 0 }));
     sent.push(now); setProp_('JOIN_SENT', JSON.stringify(sent));
-    MailApp.sendEmail({ to: RECOVERY_EMAIL, subject: 'Lalitha Presentation — code to connect a computer: ' + code,
-      body: 'Someone asked to connect a computer to your Lalitha Presentation (Google Drive).\n\nCode: ' + code + '\n\nIt works for 15 minutes. If this was not you, ignore this email — nothing is connected without the code.' });
+    mailCode_('Code to connect a computer', code, 'Someone asked to connect a computer to your Lalitha Presentation (Google Drive). Type this code in that computer: Settings → Admin.', String(req.devName || ''));
     return { ok: true, to: RECOVERY_EMAIL.replace(/^(.{2}).*(.{2}@.*)$/, '$1•••$2') };
   },
   joinFinish(req) {
@@ -301,13 +300,26 @@ const ACTIONS = {
     setProp_('ADMIN_PIN', sha_('lp-admin:' + p));
     return { ok: true };
   },
-  adminReset(req) { // forgot the admin PIN: emailed code (joinStart) + new PIN
+  // Forgot the admin PIN (master password): a 6-digit code goes ONLY to the owner's Gmail
+  adminForgot(req) {
     admin_(req);
-    const j = JSON.parse(prop_('JOIN') || 'null');
-    if (!j || Date.now() > j.exp || j.tries >= 5) throw new Error('This code has expired. Ask for a new one.');
-    if (sha_(String(req.code || '').trim()) !== j.h) { j.tries++; setProp_('JOIN', JSON.stringify(j)); throw new Error('Wrong code.'); }
+    const now = Date.now(), sent = JSON.parse(prop_('ARESET_SENT') || '[]').filter(function (t) { return now - t < 3600000; });
+    if (sent.length >= 4) throw new Error('Too many codes asked in the last hour. Please wait and try again.');
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setProp_('ARESET', JSON.stringify({ h: sha_(code), exp: now + 15 * 60000, tries: 0 }));
+    sent.push(now); setProp_('ARESET_SENT', JSON.stringify(sent));
+    mailCode_('Code to reset your admin PIN', code, 'Someone asked to reset the admin PIN (master password) of Lalitha Presentation. Type this code in Settings → Admin → Forgot admin PIN, then choose a new admin PIN.', String(req.devName || ''));
+    return { ok: true, to: RECOVERY_EMAIL.replace(/^(.{2}).*(.{2}@.*)$/, '$1•••$2') };
+  },
+  adminReset(req) { // emailed code + new admin PIN
+    admin_(req);
+    const j = JSON.parse(prop_('ARESET') || 'null');
+    if (!j || Date.now() > j.exp) throw new Error('This code has expired. Ask for a new one.');
+    if (j.tries >= 5) { setProp_('ARESET', 'null'); throw new Error('Too many wrong codes. Ask for a new one.'); }
+    if (sha_(String(req.code || '').trim()) !== j.h) { j.tries++; setProp_('ARESET', JSON.stringify(j)); Utilities.sleep(800); throw new Error('Wrong code. Check the email and try again.'); }
     const p = String(req.newPin || ''); if (!/^\d{4,8}$/.test(p)) throw new Error('The admin PIN must be 4 to 8 digits.');
-    setProp_('JOIN', 'null'); setProp_('ADMIN_PIN', sha_('lp-admin:' + p));
+    setProp_('ARESET', 'null'); setProp_('ADMIN_PIN', sha_('lp-admin:' + p)); setProp_('ADMIN_BAD', '[]');
+    MailApp.sendEmail({ to: RECOVERY_EMAIL, subject: 'Lalitha Presentation — your admin PIN was changed', body: 'Your admin PIN (master password) was just reset using the code sent to this email. If this was not you, reset it again now from Settings → Admin.' });
     return { ok: true };
   },
   devList(req) {
@@ -443,6 +455,18 @@ function admin_(req) {
   if (!ids.length && req.adminKey === k) { const id = devId_(req); d[id] = { h: h, n: String(req.devName || 'First computer').slice(0, 60), a: Date.now(), l: Date.now() }; setProp_('DEVICES', JSON.stringify(d)); return id; }
   Utilities.sleep(500);
   throw new Error('REMOVED: This computer is not connected (or was removed by the admin). Settings → Admin → Email me a code to connect it.');
+}
+function mailCode_(title, code, why, from) {
+  MailApp.sendEmail({
+    to: RECOVERY_EMAIL, subject: 'Lalitha Presentation — ' + title + ': ' + code,
+    body: why + '\n\nCode: ' + code + '\n\nIt works for 15 minutes. If this was not you, ignore this email — nothing changes without the code.',
+    htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;max-width:480px">' +
+      '<p style="font-size:13px;color:#CF2030;font-weight:bold;letter-spacing:1px">LALITHA PRESENTATION</p>' +
+      '<h2 style="margin:0 0 8px">' + title + '</h2><p>' + why + '</p>' +
+      '<p style="font-size:34px;font-weight:bold;letter-spacing:8px;color:#CF2030;margin:18px 0">' + code + '</p>' +
+      (from ? '<p style="color:#555">Asked from: ' + from.replace(/[<>&]/g, '') + '</p>' : '') +
+      '<p style="color:#555">It works for 15 minutes. If this was not you, ignore this email — nothing changes without the code.</p></div>'
+  });
 }
 function devices_() { return JSON.parse(prop_('DEVICES') || '{}'); }
 function devId_(req) { return String(req.dev || ('dev' + Date.now())).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40); }

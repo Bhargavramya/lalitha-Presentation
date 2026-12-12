@@ -3254,7 +3254,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.23.0';
+const APP_VERSION = '4.23.1';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -9049,9 +9049,10 @@ function adminPanelHTML() {
         <input name="b" type="password" inputmode="numeric" maxlength="8" placeholder="Type it again" class="${inp}" autocomplete="off">
         <button class="${BTN_RED} px-5">${ic('check')} Create admin PIN</button></form>`;
     if (adminView === 'forgot') return `<form onsubmit="event.preventDefault(); adminForgotFinish(this)" class="space-y-3 text-sm max-w-sm">
-        <p class="text-gray-600">A code was sent to <b>${esc(RECOVERY_EMAIL)}</b>. Type it and choose a new admin PIN.</p>
+        <p class="text-gray-600">A 6-digit code was sent to your Gmail <b>${esc(RECOVERY_EMAIL)}</b> (it works for 15 minutes). Type it and choose a new admin PIN.</p>
         <input name="code" inputmode="numeric" maxlength="6" placeholder="6-digit code" class="${inp}" autocomplete="one-time-code">
-        <input name="a" type="password" inputmode="numeric" maxlength="8" placeholder="New admin PIN" class="${inp}" autocomplete="off">
+        <input name="a" type="password" inputmode="numeric" maxlength="8" placeholder="New admin PIN (4–8 digits)" class="${inp}" autocomplete="off">
+        <input name="b" type="password" inputmode="numeric" maxlength="8" placeholder="Type the new admin PIN again" class="${inp}" autocomplete="off">
         <div class="flex gap-2"><button class="${BTN_RED} px-5">${ic('check')} Save</button><button type="button" onclick="adminView='login'; refreshSettings()" class="${BTN_LIGHT}">Back</button></div></form>`;
     return `<form onsubmit="event.preventDefault(); adminLogin(this.p.value)" class="space-y-3 text-sm max-w-sm">
         <p class="text-gray-600">Log in to manage the computers using the app, Google Drive, backups, app lock and data.</p>
@@ -9099,9 +9100,10 @@ async function adminCreatePin(f) {
 }
 function adminChangePin() { adminView = 'create'; const keep = adminSess; adminSess = null; refreshSettings(); adminSess = keep; adminSess && (adminSess.until = 0); }
 async function adminForgotStart() {
-  try { await api('joinStart', {}); adminView = 'forgot'; refreshSettings(); toast('Code sent to ' + RECOVERY_EMAIL); } catch (e) { toast(e.message, 5000); }
+  try { const d = await api('adminForgot', { adminKey: S().uploads.adminKey }); adminView = 'forgot'; refreshSettings(); toast('Code sent to your Gmail ' + (d.to || RECOVERY_EMAIL)); } catch (e) { toast(e.message, 5000); }
 }
 async function adminForgotFinish(f) {
+  if (f.a.value !== f.b.value) { toast('The two PINs do not match'); return; }
   try { await api('adminReset', { adminKey: S().uploads.adminKey, code: f.code.value, newPin: f.a.value }); toast('New admin PIN saved'); adminView = 'login'; adminLogin(f.a.value); }
   catch (e) { toast(e.message, 5000); }
 }
