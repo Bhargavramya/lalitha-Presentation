@@ -12,7 +12,9 @@
   <style>
     html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
     body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; padding-bottom: env(safe-area-inset-bottom); }
-    button, label { -webkit-user-select: none; user-select: none; }
+    html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+    input, textarea, select { -webkit-user-select: text; user-select: text; }
+    img { -webkit-user-drag: none; }
     button:active, label.btn:active { transform: scale(.97); }
     input, select, textarea { font-size: 16px !important; }
     @keyframes spin { to { transform: rotate(360deg) } }
