@@ -849,9 +849,9 @@ details[open] > summary::after { content: '−'; }
 /* oath */
 .oath-wrap { display: flex; align-items: center; gap: 56px; max-width: 1150px; width: 100%; }
 .oath-left { display: flex; flex-direction: column; align-items: center; gap: 14px; flex: none; width: 300px; }
-.oath-fig { width: 170px; height: 255px; }
-.oath-fig .oath-arm { transform-origin: 70px 96px; animation: oathArm 2.6s ease-in-out infinite; }
-@keyframes oathArm { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+.oath-fig { width: 220px; height: 320px; }
+.oath-fig .oath-arm { transform-origin: 80px 94px; animation: oathArm 3s ease-in-out infinite; }
+@keyframes oathArm { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2deg); } }
 .anim-off .oath-fig .oath-arm { animation: none; }
 .oath-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .oath-steps li { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #111827; }
@@ -3330,7 +3330,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.28.2';
+const APP_VERSION = '4.28.3';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -10004,14 +10004,7 @@ const oathLines = () => {
 };
 const inductPhase = () => (state.induct && state.induct.phase) || 'welcome';
 function standFigureSVG() {
-  return `<svg class="oath-fig" viewBox="0 0 200 300" aria-hidden="true">
-    <circle cx="100" cy="48" r="26" fill="var(--brand)"/>
-    <path d="M70 92 Q100 80 130 92 L136 190 H64 Z" fill="var(--brand)"/>
-    <path d="M130 96 L160 150 L150 156" stroke="var(--brand)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <g class="oath-arm"><path d="M70 96 L44 70 L50 22" stroke="var(--brand)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      <path d="M41 26 V4 M49 22 V0 M57 24 V3 M63 30 V12" stroke="var(--brand)" stroke-width="7" stroke-linecap="round"/></g>
-    <path d="M82 190 L78 286 M118 190 L122 286" stroke="var(--brand)" stroke-width="18" stroke-linecap="round"/>
-    <path d="M60 290 H96 M104 290 H140" stroke="var(--brand)" stroke-width="8" stroke-linecap="round" opacity=".5"/></svg>`;
+  return `<svg class="oath-fig" viewBox="0 0 220 320" aria-hidden="true"><ellipse cx="112" cy="308" rx="52" ry="7" fill="#000" opacity=".08"/> <path d="M86 186 L84 292 H104 L110 200 L116 292 H136 L134 186 Z" fill="#1F2A44"/> <path d="M110 200 V286" stroke="#16203A" stroke-width="1.5"/> <path d="M80 290 h26 a4 4 0 0 1 0 8 h-30 a4 4 0 0 1 4-8z" fill="#111827"/> <path d="M114 290 h26 a4 4 0 0 1 4 8 h-30 a4 4 0 0 1 0-8z" fill="#111827"/> <path d="M146 92 C152 120 154 150 152 178" stroke="#2B3A5C" stroke-width="17" stroke-linecap="round" fill="none"/> <ellipse cx="152" cy="186" rx="8" ry="10" fill="#C98B5E"/> <path d="M78 88 Q110 76 142 88 L148 192 Q110 200 72 192 Z" fill="#2B3A5C"/> <path d="M98 84 L110 118 L122 84 Z" fill="#fff"/> <path d="M106 90 h8 l-2 6 l5 44 l-7 9 l-7-9 l5-44z" fill="#CF2030"/> <path d="M97 84 L110 128 L94 106 L100 98 L90 92 Z" fill="#22304D"/> <path d="M123 84 L110 128 L126 106 L120 98 L130 92 Z" fill="#22304D"/> <circle cx="110" cy="150" r="2.2" fill="#16203A"/><circle cx="110" cy="166" r="2.2" fill="#16203A"/> <circle cx="132" cy="104" r="4" fill="#CF2030"/> <g class="oath-arm"><path d="M80 94 L46 104" stroke="#2B3A5C" stroke-width="17" stroke-linecap="round" fill="none"/> <path d="M44 104 L42 60" stroke="#2B3A5C" stroke-width="16" stroke-linecap="round" fill="none"/> <path d="M34.5 62 h15" stroke="#fff" stroke-width="5"/> <g fill="#C98B5E"> <rect x="33" y="30" width="19" height="30" rx="8"/> <rect x="33" y="14" width="5" height="24" rx="2.5"/> <rect x="38" y="11" width="5" height="26" rx="2.5"/> <rect x="43" y="12" width="5" height="25" rx="2.5"/> <rect x="47.5" y="16" width="4.5" height="21" rx="2.2"/> <path d="M52 46 q9 -4 10 -14 q0 -4 -4 -3 q-4 6 -8 9z"/> </g> <path d="M38 34 v-12 M43 33 v-14 M47.5 34 v-12" stroke="#A86C43" stroke-width=".8" opacity=".6"/> </g><rect x="103" y="62" width="14" height="20" rx="5" fill="#B87B50"/> <ellipse cx="110" cy="44" rx="21" ry="24" fill="#C98B5E"/> <ellipse cx="89" cy="46" rx="3.5" ry="6" fill="#B87B50"/><ellipse cx="131" cy="46" rx="3.5" ry="6" fill="#B87B50"/> <path d="M89 40 Q88 18 110 17 Q133 17 131 40 Q128 28 114 27 Q100 26 92 33 Z" fill="#1F1A17"/> <circle cx="102" cy="46" r="2.1" fill="#1F1A17"/><circle cx="118" cy="46" r="2.1" fill="#1F1A17"/> <path d="M98 40 q4 -2 8 0 M114 40 q4 -2 8 0" stroke="#1F1A17" stroke-width="1.6" fill="none" stroke-linecap="round"/> <path d="M110 48 v6 h-2" stroke="#A86C43" stroke-width="1.4" fill="none" stroke-linecap="round"/> <path d="M102 58 q8 5 16 0" stroke="#7A3E2A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
 }
 function oathHTML() {
   const L = oathLines(), cur = Math.min((state.induct && state.induct.line) || 0, L.length - 1);
