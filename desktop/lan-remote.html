@@ -48,6 +48,9 @@
   .search:focus { border-color: #CF2030; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .person { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 44px; position: relative; }
+  body.flash-warn::after, body.flash-end::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 99; animation: flashA 1.5s ease-out; }
+  body.flash-warn::after { background: rgba(245, 158, 11, .45); } body.flash-end::after { background: rgba(207, 32, 48, .5); }
+  @keyframes flashA { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
   .person.on { border: 2px solid #CF2030; } .person.ab { opacity: .45; }
   .sno { position: absolute; top: 4px; left: 4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #CF2030; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; z-index: 1; }
   .person.pick { border: 2px solid #CF2030; background: #FEF2F2; }
@@ -107,6 +110,7 @@
   </div>
   <div class="chips" id="rounds"></div>
   <button class="switch" id="autoSw" onclick="cmd('autostart')"><span>Start the timer by itself</span><span class="sw"></span></button>
+  <button class="switch" id="warnSw" onclick="toggleWarn()"><span>Warn me before time is up (buzz + beep)</span><span class="sw"></span></button>
   <div class="ctx" id="ctx"></div>
   <h3>Quick</h3>
   <div class="row">
@@ -234,7 +238,19 @@
   }
   function fmt(s) { const neg = s < 0; s = Math.abs(Math.round(s)); return (neg ? '+' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function clockNow() { if (!st) return 0; return (st.remainingMs - (st.running ? Date.now() - st.got : 0)) / 1000; }
-  function paintClock() { if (!st) return; const r = clockNow(), el = $('clock'); el.textContent = fmt(r < 0 ? r : Math.ceil(r)); el.className = r < 0 ? 'over' : r <= (st.warnAt || 10) ? 'warn' : ''; }
+  let warnFired = '', audioCtx = null;
+  const warnOn = () => localStorage.getItem('lp_warn') !== 'off';
+  document.addEventListener('pointerdown', () => { if (!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } else if (audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
+  function beep(f, ms) { try { if (!audioCtx) return; const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; g.gain.value = .18; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000); } catch (e) { } }
+  function warnFlash(cls) { document.body.classList.remove('flash-warn', 'flash-end'); void document.body.offsetWidth; document.body.classList.add(cls); setTimeout(() => document.body.classList.remove(cls), 1600); }
+  function checkWarn(r) {
+    if (!st || !st.running || !warnOn()) return;
+    const key = (st.title || '') + ':' + (st.memberId || ''), w = st.warnAt || 10;
+    if (r <= w && r > w - 2 && warnFired !== key + ':w') { warnFired = key + ':w'; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } beep(880, 180); warnFlash('flash-warn'); }
+    if (r <= 0 && r > -2 && warnFired !== key + ':e') { warnFired = key + ':e'; try { navigator.vibrate && navigator.vibrate([500, 120, 500]); } catch (e) { } beep(520, 450); warnFlash('flash-end'); }
+  }
+  function toggleWarn() { localStorage.setItem('lp_warn', warnOn() ? 'off' : 'on'); $('warnSw').classList.toggle('on', warnOn()); toast(warnOn() ? 'You will be warned before time is up' : 'Time warning off'); }
+  function paintClock() { if (!st) return; const r = clockNow(), el = $('clock'); checkWarn(r); el.textContent = fmt(r < 0 ? r : Math.ceil(r)); el.className = r < 0 ? 'over' : r <= (st.warnAt || 10) ? 'warn' : ''; }
   const photo = (p, ini) => `<span class="ph" style="${p ? `background-image:url('${BASE}${esc(p)}')` : ''}">${p ? '' : esc(ini)}</span>`;
 
   function paint() {
@@ -331,7 +347,7 @@
     x.open('POST', '/upload?present=1'); x.setRequestHeader('X-File-Name', encodeURIComponent(f.name)); if (f.type) x.setRequestHeader('Content-Type', f.type);
     x.send(f); inp.value = '';
   }
-  setInterval(paintClock, 250);
+  setInterval(paintClock, 250); setTimeout(() => $('warnSw') && $('warnSw').classList.toggle('on', warnOn()), 0);
   if (NET) { if (!API || !RK) { $('offTxt').textContent = 'This link is incomplete. Ask for the remote link again.'; $('off').classList.add('show'); } else netPoll(); }
   else connectWS();
 </script>
