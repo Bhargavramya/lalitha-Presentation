@@ -131,13 +131,14 @@
 <!-- ============ MEMBERS ============ -->
 <section class="tab" id="t-members">
   <h3>Members <span id="mCount"></span></h3>
-  <div class="seatbar" id="seatStart"><button onclick="seatBegin()" id="seatBtn">Arrange seats</button></div>
+  <div class="seatbar" id="seatStart"><button onclick="seatBegin()" id="seatBtn">Arrange seats</button><button onclick="mPanel('add')">+ Add member</button><button onclick="mPanel('remove')">Remove</button></div>
+  <div id="mPanel" style="display:none"></div>
   <div id="seatMode" style="display:none">
     <div class="seathelp" id="seatHelp">Tap members in the order they are sitting: seat 1 first, then 2, 3…</div>
     <div class="seatbar"><button onclick="seatUndo()">Undo</button><button onclick="seatPick=[]; paintMembers()">Start again</button><button onclick="seatMode=false; paintMembers()">Cancel</button></div>
   </div>
   <input class="search" id="q" placeholder="Search a member…" oninput="paintMembers()" onfocus="this.select()">
-  <div class="muted" id="mHelp" style="margin:-2px 2px 8px">Tap a photo to present • tap "Absent?" to mark</div>
+  <div class="muted" id="mHelp" style="margin:-2px 2px 8px">Tap a photo to present</div>
   <div class="grid" id="members"></div>
 </section>
 
@@ -268,13 +269,37 @@
     $('sendWrap').style.display = st.canUpload && !NET ? '' : 'none'; $('sendNote').style.display = st.canUpload && !NET ? 'none' : '';
     paintMembers(); paintClock();
   }
-  let seatMode = false, seatPick = [];
-  function seatBegin() { seatMode = true; seatPick = []; $('q').value = ''; paintMembers(); window.scrollTo(0, 0); }
+  let seatMode = false, seatPick = [], mMode = '', rmPick = '';
+  const inpS = 'width:100%;box-sizing:border-box;height:48px;border:1px solid #e5e7eb;border-radius:12px;padding:0 12px;font-size:16px;margin:0 0 8px;font-family:inherit';
+  function mPanel(m) { mMode = mMode === m ? '' : m; rmPick = ''; seatMode = false; paintMembers(); if (mMode === 'add') setTimeout(() => $('amName') && $('amName').focus(), 50); }
+  function addMember() {
+    const v = id => ($(id).value || '').trim(), name = v('amName');
+    if (!name) { toast('Type the member name'); $('amName').focus(); return; }
+    cmd('addmember', { name, business: v('amBiz'), category: v('amCat'), phone: v('amPh') }); toast(name + ' added'); mMode = ''; paintMembers();
+  }
+  function rmChoose(id) { rmPick = id; vib(8); paintMembers(); }
+  function rmLeft() { cmd('left', rmPick); toast('Moved to Former members'); rmPick = ''; mMode = ''; paintMembers(); }
+  function paintPanel() {
+    const P = $('mPanel'), F = st.former || [];
+    P.style.display = mMode ? '' : 'none'; if (!mMode) { P.innerHTML = ''; return; }
+    if (mMode === 'add') { if ($('amName')) return; P.innerHTML = `<div class="card" style="padding:14px;margin:0 0 12px"><b style="display:block;margin:0 0 10px">Add member</b>
+      <input id="amName" placeholder="Name (needed)" style="${inpS}"><input id="amBiz" placeholder="Business" style="${inpS}"><input id="amCat" placeholder="Category" style="${inpS}"><input id="amPh" type="tel" inputmode="tel" placeholder="Phone" style="${inpS}">
+      <div class="seatbar" style="margin:4px 0 0"><button onclick="mPanel('add')">Cancel</button><button class="go" onclick="addMember()">Add member</button></div>
+      <div class="muted" style="margin:8px 0 0">Photo: send them their profile link from the laptop, or add it there.</div></div>`; return; }
+    if (mMode === 'former') { P.innerHTML = `<div class="card" style="padding:14px;margin:0 0 12px"><b style="display:block;margin:0 0 8px">Former members (${F.length})</b>${F.length ? F.map(m => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0"><span class="ph" style="width:38px;height:38px;border-radius:50%">${esc(m.ini)}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px">${esc(m.name)}</b><span class="muted">${esc(m.business || '')}</span></span><button onclick="cmd('rejoin','${esc(m.id)}'); toast('Welcome back')" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font-weight:700">Rejoin</button></div>`).join('') : '<div class="muted">Nobody yet.</div>'}
+      <div class="seatbar" style="margin:8px 0 0"><button onclick="mPanel('former')">Close</button></div></div>`; return; }
+    const m = (st.members || []).find(x => x.id === rmPick);
+    P.innerHTML = m ? `<div class="card" style="padding:14px;margin:0 0 12px;border:2px solid #CF2030"><b style="display:block;font-size:16px">${esc(m.name)} left BNI?</b><div class="muted" style="margin:4px 0 10px">Taken off the list, seats and slides. Details are kept in Former members — Rejoin brings them back.</div>
+      <div class="seatbar" style="margin:0"><button onclick="rmPick=''; paintMembers()">Cancel</button><button class="go" onclick="rmLeft()">Yes, left BNI</button></div></div>`
+      : `<div class="seathelp">Tap the member who left BNI.${F.length ? ` <a href="#" onclick="mPanel('former'); return false" style="color:#9E1724">Former members (${F.length})</a>` : ''} <a href="#" onclick="mPanel('remove'); return false" style="color:#9E1724;float:right">Cancel</a></div>`;
+  }
+  function seatBegin() { mMode = ''; seatMode = true; seatPick = []; $('q').value = ''; paintMembers(); window.scrollTo(0, 0); }
   function seatUndo() { seatPick.pop(); paintMembers(); }
   function seatTap(id) { const i = seatPick.indexOf(id); if (i >= 0) seatPick.splice(i, 1); else seatPick.push(id); vib(8); paintMembers(); }
   function seatSave() { cmd('seat', seatPick.slice()); seatMode = false; toast('Seating order sent: ' + seatPick.length + ' seats'); setTimeout(paintMembers, 50); }
   function paintMembers() {
     if (!st) return; const q = $('q').value.trim().toLowerCase(), L = st.members || [];
+    if (seatMode) $('mPanel').style.display = 'none';
     $('seatStart').style.display = seatMode ? 'none' : ''; $('seatMode').style.display = seatMode ? '' : 'none'; $('mHelp').style.display = seatMode ? 'none' : '';
     $('seatBtn').textContent = st.seatOn ? 'Change seating order' : 'Arrange seats';
     if (seatMode) {
@@ -287,11 +312,11 @@
         + (seatPick.length ? `<div style="grid-column:1/-1;position:sticky;bottom:84px;padding-top:6px"><button onclick="seatSave()" style="width:100%;height:54px;border-radius:14px;border:0;background:#CF2030;color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(207,32,48,.3)">Save seating (${seatPick.length})</button></div>` : '');
       return;
     }
-    $('mCount').textContent = L.filter(m => !m.absent).length + ' present';
+    $('mCount').textContent = L.length + ' members'; paintPanel();
     $('members').innerHTML = L.filter(m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q)).map(m =>
       `<div class="person ${st.memberId === m.id && st.view === 'member' ? 'on' : ''} ${m.absent ? 'ab' : ''}">${m.seat ? `<span class="sno">${m.seat}</span>` : ''}${m.done ? '<span class="dn"></span>' : ''}
-        <button onclick="cmd('member','${esc(m.id)}')" style="display:flex;flex-direction:column;align-items:center;gap:5px">${photo(m.photo, m.ini)}<span class="nm">${esc(m.name)}</span></button>
-        <button class="abs ${m.absent ? 'red' : ''}" onclick="cmd('absent','${esc(m.id)}')">${m.absent ? 'Present?' : 'Absent?'}</button></div>`).join('');
+        <button onclick="${mMode === 'remove' ? `rmChoose('${esc(m.id)}')` : `cmd('member','${esc(m.id)}')`}" style="display:flex;flex-direction:column;align-items:center;gap:5px">${photo(m.photo, m.ini)}<span class="nm">${esc(m.name)}</span></button>
+</div>`).join('');
   }
   function sendFile(inp) {
     const f = inp.files && inp.files[0]; if (!f) return;
