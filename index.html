@@ -813,6 +813,8 @@ details[open] > summary::after { content: '−'; }
 .seat-nm { font-size: 12px; font-weight: 700; color: #111827; line-height: 1.2; }
 .seat-bz { font-size: 10.5px; color: #6B7280; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-badge { position: absolute; top: 2px; left: 2px; z-index: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #CF2030; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.hb-off { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+.hb-off svg { width: 14px; height: 14px; }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -3283,7 +3285,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.25.0';
+const APP_VERSION = '4.26.0';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -3344,7 +3346,7 @@ const DEFAULT_SETTINGS = {
   netRemote: { on: false, key: '' },
   music: { on: true, onLogo: false, shuffle: true, volume: 0.4, tracks: [] },
   lock: { on: true, hash: 'd9239c0eea0b69f030a8665c833582b10de52ba1f0009e3869fddf8a85c893c3', salt: 'b49675c79de4f4fe42fb7c5e77d9e310', email: 'bhargavmail93@gmail.com', idleMin: 0 },
-  sync: { auto: true, weekly: true, lastBackup: 0, files: true },
+  sync: { auto: true, weekly: true, lastBackup: 0, files: true, offline: true },
   anthem: { lang: 'both', offset: 0, times: null, end: 60.6, autoStart: 0, after: 'logo', volume: 100, showFigure: true, showSteps: true, audioName: '' },
   logo: { tagline: 'Givers Gain® • Changing the way the world does business®', showChapter: true, showFooter: true, showMeetingNo: true }
 };
@@ -3525,7 +3527,8 @@ function applySettingsFix(st) {
   }
   if ((st.settingsRev || 0) < 6) st.settings.timer.topBar = false; // one timer animation only: keep the original sweep
   if ((st.settingsRev || 0) < 7 && st.settings.uploads.api !== BUILTIN_API) { st.settings.uploads.api = BUILTIN_API; st.settings.uploads.adminKey = ''; } // everyone on the same Google script
-  st.settingsRev = 7;
+  if ((st.settingsRev || 0) < 8) Object.assign(st.settings.sync, { auto: true, files: true, offline: true }); // every device keeps the latest data and works offline
+  st.settingsRev = 8;
   return st;
 }
 function loadState() {
@@ -3535,7 +3538,8 @@ function loadState() {
     const old = localStorage.getItem(OLD_KEY);
     if (old) return applySettingsFix(applyRosterFix(normalizeState(migrateV2(JSON.parse(old)))));
   } catch (e) { console.warn(e); }
-  return normalizeState(null);
+  const fresh = normalizeState(null); fresh.settingsRev = 8; fresh.rosterRev = ROSTER_REV; // a new device starts with every settings update already in place
+  return fresh;
 }
 
 let state = loadState();
@@ -4539,6 +4543,7 @@ const ICONS = {
   gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8S10.5 3 7.5 4.5 9 8 12 8zM12 8s1.5-5 4.5-3.5S15 8 12 8z"/>',
   keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  'wifi-off': '<path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M16.9 11a10 10 0 0 1 2.1 1.9M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01M2 2l20 20"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.1z"/>',
@@ -5068,6 +5073,7 @@ const SETTINGS_SCHEMA = [
   { id: 'adminpanel', title: 'Admin', icon: 'lock', custom: () => adminPanelHTML() },
   { id: 'uploads', title: 'Team uploads (Google Drive)', icon: 'cloud', custom: () => uploadsSettingsHTML() },
   { id: 'sync', title: 'Sync between laptops & Drive backup', icon: 'cloud', custom: () => syncSettingsHTML() },
+  { id: 'offline', title: 'Offline & auto-update', icon: 'download', custom: () => offlineSettingsHTML().replace('pt-3 border-t border-gray-100', '') },
   { id: 'desktop', title: 'Desktop app & phone remote', icon: 'monitor', custom: () => desktopSettingsHTML() },
   { id: 'lock', title: 'App lock (PIN)', icon: 'lock', custom: () => lockSettingsHTML() },
   { id: 'data', title: 'Data, backup & storage', icon: 'download', custom: () => dataSettingsHTML() },
@@ -7080,7 +7086,7 @@ async function buildSyncPayload() {
 async function applySyncPayload(data) {
   for (const [k, u] of Object.entries(data.images || {})) await idbPut(k, await dataURLToBlob(u));
   const keep = { media: state.media, imported: state.imported, uploads: S().uploads, sync: S().sync };
-  state = normalizeState(data.state);
+  state = normalizeState(data.state); state.rosterRev = Math.max(state.rosterRev || 0, ROSTER_REV); state.settingsRev = Math.max(state.settingsRev || 0, 8);
   const have = new Set(keep.media.map(f => f.id));
   state.media = keep.media.concat((state.media || []).filter(f => !have.has(f.id) && (state.cloudFiles || {})[f.id])); state.imported = keep.imported; state.settings.uploads = keep.uploads; state.settings.sync = keep.sync;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { }
@@ -7088,6 +7094,7 @@ async function applySyncPayload(data) {
 }
 let syncT = null, syncBusy = false, suppressSync = false;
 function scheduleSync() {
+  if (!IS_STAGE && !suppressSync) try { localStorage.setItem(LOCAL_CHANGE_KEY, String(Date.now())); } catch (e) { }
   if (IS_STAGE || suppressSync || !upReady() || !S().sync.auto) return;
   clearTimeout(syncT); syncT = setTimeout(pushSync, 15000);
 }
@@ -7147,6 +7154,7 @@ function syncSettingsHTML() {
   </div>`;
 }
 function updateSyncInfo() {
+  if (typeof paintOfflineInfo === 'function') paintOfflineInfo();
   paintCloudInfo();
   const el = $('#syncInfo'); if (!el) return;
   const sy = S().sync, at = +localStorage.getItem(SYNC_AT_KEY) || 0;
@@ -7430,7 +7438,7 @@ const SETTINGS_GROUPS = [
   ['timer', 'Timer & sounds', 'clock', ['timer', 'sound']],
   ['look', 'Slides & look', 'image', ['theme', 'festival', 'layout', 'show', 'fields', 'anim']],
   ['screen', 'Projector & files', 'monitor', ['projector', 'media']],
-  ['team', 'Phone & desktop', 'monitor', ['desktop']],
+  ['team', 'Phone & desktop', 'monitor', ['offline', 'desktop']],
   ['admin', 'Admin', 'lock', ['adminpanel', 'keys', 'uploads', 'sync', 'lock', 'data']]
 ];
 let setGroup = 'meeting';
@@ -9704,6 +9712,81 @@ function seatTap(id) { const D = seatDraft, i = D.indexOf(id); if (i >= 0) D.spl
 function seatUndo() { seatDraft.pop(); paintSeat(); }
 
 // =========================================================================
+// OFFLINE & AUTO-UPDATE — the same on the iPhone app, Windows/Mac app and web app:
+// • on open (and when the internet comes back, and every few minutes) the newest members, slides and
+//   settings are loaded from Google Drive by themselves; changes made here are sent up;
+// • every file (PPT, PDF, videos, music, sounds) is downloaded to this device, so the meeting runs offline;
+// • the app itself is cached by the service worker; the browser is asked to keep the data (not clear it).
+// =========================================================================
+const LOCAL_CHANGE_KEY = 'lalitha_local_change';
+const localDirty = () => (+localStorage.getItem(LOCAL_CHANGE_KEY) || 0) > (+localStorage.getItem(SYNC_AT_KEY) || 0) + 1000;
+let autoSyncBusy = false, filesBusy = false;
+
+async function autoSync() {
+  if (IS_STAGE || !upReady() || !navigator.onLine || autoSyncBusy) return;
+  autoSyncBusy = true;
+  try {
+    if (S().sync.auto) {
+      const d = await api('loadState', { adminKey: S().uploads.adminKey, peek: true });
+      const local = +localStorage.getItem(SYNC_AT_KEY) || 0;
+      if (d.savedAt && d.savedAt > local + 1000) {
+        if (localDirty()) confirmAction('Newer data on Google Drive', `Members, slides and settings were also changed on ${d.device || 'another device'} (${fmtDay(d.savedAt)}). Load that copy here? (Choose Cancel to keep this device's copy and send it to Drive.)`, 'Load newer data', () => pullSync());
+        else { await pullSync(true); toast(`Updated with the latest from ${d.device || 'Google Drive'}`, 3500); }
+      } else if (localDirty()) await pushSync();
+    }
+    await getAllFiles(true);
+  } catch (e) { }
+  autoSyncBusy = false; paintNet();
+}
+// download every Drive file this device doesn't have yet, quietly
+async function getAllFiles(quiet) {
+  if (filesBusy || !upReady() || !navigator.onLine || S().sync.offline === false) return;
+  filesBusy = true;
+  try {
+    const keys = Object.keys(state.cloudFiles || {}); let got = 0, n = 0;
+    for (const k of keys) {
+      n++;
+      if (await idbGetLocal(k)) continue;
+      if (!navigator.onLine) break;
+      cloudProgress(`Downloading for offline ${n} of ${keys.length}…`);
+      if (await cloudFetch(k)) got++;
+    }
+    if (got && !quiet) toast(`${got} file${got === 1 ? '' : 's'} downloaded for offline use`);
+  } finally { filesBusy = false; cloudProgress(null); paintCloudInfo(); paintOfflineInfo(); }
+}
+async function offlineStatus() {
+  const keys = Object.keys(state.cloudFiles || {}); let have = 0;
+  for (const k of keys) if (await idbGetLocal(k)) have++;
+  let used = 0; try { const e = await navigator.storage.estimate(); used = e.usage || 0; } catch (e) { }
+  let kept = false; try { kept = await navigator.storage.persisted(); } catch (e) { }
+  return { have, total: keys.length, mb: used / 1048576, kept };
+}
+async function paintOfflineInfo() {
+  const el = $('#offInfo'); if (!el) return;
+  const s = await offlineStatus();
+  el.innerHTML = `${s.have === s.total ? '<b class="text-emerald-700">Ready offline</b>' : `<b class="text-amber-700">${s.total - s.have} file${s.total - s.have === 1 ? '' : 's'} still to download</b>`} • ${s.have} of ${s.total} files on this device • ${s.mb < 1 ? s.mb.toFixed(1) : Math.round(s.mb)} MB used${s.kept ? ' • kept safe by the browser' : ''}`;
+}
+function offlineSettingsHTML() {
+  const on = S().sync.offline !== false;
+  return `<label class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100"><span><b>Keep everything on this device (works offline)</b><br><span class="text-xs text-gray-500">On opening, the newest data is loaded from Drive by itself and every file is downloaded here. iPhone app, Windows, Mac and web app all work the same.</span></span><button role="switch" aria-checked="${on}" onclick="S().sync.offline=!(S().sync.offline!==false); saveAndSync(); refreshSettings(); autoSync()" class="switch"></button></label>
+    <div class="flex flex-wrap items-center gap-2"><span id="offInfo" class="text-xs text-gray-600 flex-1">Checking…</span><button onclick="autoSync().then(()=>getAllFiles(false))" class="${BTN_LIGHT}">${ic('refresh')} Update now</button></div>`;
+}
+// small "Offline" label on the top bar
+function netPillHTML() {
+  const off = !navigator.onLine, wait = off && localDirty();
+  return off ? `<span class="hb-off" title="No internet. Everything still works; changes are sent when you are back online.">${ic('wifi-off')}<span>Offline${wait ? ' • will sync' : ''}</span></span>` : '';
+}
+function paintNet() { const el = $('#netPill'); if (el) el.innerHTML = netPillHTML(); }
+if (!IS_STAGE) {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  window.addEventListener('online', () => { paintNet(); toast('Back online — syncing'); setTimeout(autoSync, 1500); });
+  window.addEventListener('offline', () => { paintNet(); toast('Offline — everything keeps working'); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoSync, 800); });
+  setInterval(() => { if (!document.hidden) autoSync(); }, 4 * 60000);
+  setTimeout(paintNet, 500);
+}
+
+// =========================================================================
 // DRAG & DROP: reorder members and meeting steps, drop a file on a member
 // =========================================================================
 let dragMemberId = null, dragStepId = null;
@@ -10032,6 +10115,7 @@ function opHeaderHTML() {
       <button onclick="startPreview()" title="Preview on this screen" class="hb">${ic('eye')}<span class="hb-t">Preview</span></button>
       <button onclick="openMoreSheet()" title="More — phone remote, shortcuts, festival designs, log out…" class="hb">${ic('list')}<span class="hb-t">More</span>${newUp ? `<span class="hb-badge">${newUp}</span>` : ''}</button>
       <span class="hb-sep"></span>
+      <span id="netPill">${netPillHTML()}</span>
       ${bellHTML()}
       <button onclick="openSettings()" title="Settings" aria-label="Settings" class="hb hb-ic">${ic('gear')}</button>
       <button id="openProjBtn" onclick="launchProjectorWindow()" class="hb hb-main ml-1.5" ${projectorLive() ? 'style="display:none"' : ''}>${ic('monitor')}<span>Open projector</span></button>
@@ -10206,7 +10290,7 @@ function boot() {
   } else {
     setInterval(() => { updateConn(); if (state.view === 'media') updateVideoUI(); }, 1000);
     if (upReady() && S().uploads.autoCheck) setTimeout(() => refreshUploads(true), 1500);
-    setTimeout(() => { checkRemoteNewer(); weeklyBackupCheck(); startVisitorPolling(); }, 3000);
+    setTimeout(() => { autoSync(); weeklyBackupCheck(); startVisitorPolling(); }, 3000);
     setTimeout(() => { cleanOrphanFiles(); recordHistory(); syncRecoveryEmail(); }, 1500);
     window.addEventListener('beforeunload', () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { } });
   }
