@@ -3330,7 +3330,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.29.0';
+const APP_VERSION = '4.29.1';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION.split('.').slice(0, 2).join('.');
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -3906,6 +3906,7 @@ function syncRunIndex(type, ref) {
 function bump() { state.animKey = (state.animKey || 0) + 1; state.zoom = { z: 1, x: 0.5, y: 0.5 }; state.black = false; clearTimeout(autoAdvTimer); }
 
 function projectMember(id, autoStart, opts = {}) {
+  state.lastStep = 'members';
   const m = state.members.find(x => x.id === id); if (!m) return;
   if (autoStart === undefined) autoStart = S().flow.autoStartTimer;
   leaveCurrent();
@@ -6789,6 +6790,7 @@ function currentStep() {
   return v;
 }
 function showStep(id) {
+  if (allSteps().some(s => s[0] === id)) state.lastStep = id;
   if (String(id).startsWith('custom:')) return showCustomSlide(id.slice(7));
   if (id === 'members') {
     // works from anywhere: close popups, back to the member list, show the speaker
@@ -6826,6 +6828,7 @@ function stepFrom(id, dir, skipMembers) {
   if (i < 0) return false;
   let j = i + dir;
   if (skipMembers && st[j] && st[j][0] === 'members') j += dir;
+  if (j >= st.length && dir > 0) { showSummarySlide(); toast('Last step done • Thank-you slide'); return true; } // after the last step: thank you
   if (j < 0 || j >= st.length) { toast(dir > 0 ? 'That was the last step' : 'This is the first step'); return true; }
   showStep(st[j][0]); return true;
 }
@@ -6850,8 +6853,14 @@ function stepNext(dir) {
     const L = state.testimonials || [], k = (state.testiIdx || 0) + dir;
     if (k >= 0 && k < L.length) { showTesti(k); return true; }
   }
-  if (allSteps().some(s => s[0] === cs)) return stepFrom(cs, dir);
-  if (dir > 0) { stepToMembers(); return true; }
+  if (allSteps().some(s => s[0] === cs)) { state.lastStep = cs; return stepFrom(cs, dir); }
+  // a slide that is not a step (welcome, an extra slide…): carry on from the last step, or start at the first one
+  if (dir > 0 && cs !== 'summary') {
+    const st = allSteps(), last = state.lastStep && st.findIndex(s => s[0] === state.lastStep);
+    if (last >= 0 && last !== false) { if (state.lastStep === 'members') { stepToMembers(); return true; } return stepFrom(state.lastStep, 1); }
+    if (st.length) { showStep(st[0][0]); return true; }
+    stepToMembers(); return true;
+  }
   return false;
 }
 
@@ -8668,6 +8677,7 @@ function openCloseSlideAsk() {
       </div></div>`);
 }
 function stopPresentation(withOutro) {
+  state.lastStep = null;
   clearTimeout(stopT);
   if (state.timer.running) toggleTimer();
   if (withOutro) { showSummarySlide(); stopT = setTimeout(openCloseSlideAsk, 3800); return; }
