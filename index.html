@@ -940,6 +940,10 @@ details[open] > summary::after { content: '−'; }
 .drop-t { font: 900 30px Inter, system-ui, sans-serif; color: #111827; }
 .drop-d { font: 500 15px/1.45 Inter, system-ui, sans-serif; color: #4B5563; }
 @media (prefers-reduced-motion: reduce) { .drop-shade { animation: none; } }
+
+.hb.hb-on { background: #FEF2F2; color: #CF2030; }
+.hb .hb-n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: #E5E7EB; color: #374151; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+.hb.hb-on .hb-n { background: #CF2030; color: #fff; }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -3410,7 +3414,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.33.0';
+const APP_VERSION = '4.33.1';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -10901,6 +10905,7 @@ function opHeaderHTML() {
       <button id="redoBtn" onclick="redo()" ${redoStack.length ? '' : 'disabled'} title="Redo (Ctrl/⌘ + Shift + Z)" aria-label="Redo" class="hb hb-ic">${ic('redo')}</button>
       <span class="hb-sep"></span>
       <button onclick="pickUpload()" class="hb">${ic('upload')}<span class="hb-t">Upload</span></button>
+      <button onclick="setTab(state.tab === 'media' ? 'members' : 'media')" title="${state.tab === 'media' ? 'Back to members' : 'All presentation files — click one to present it'}" class="hb ${state.tab === 'media' ? 'hb-on' : ''}">${ic('file')}<span class="hb-t">Files${state.media.length ? ` <span class="hb-n">${state.media.length}</span>` : ''}</span></button>
       <button onclick="startPreview()" title="Preview on this screen" class="hb">${ic('eye')}<span class="hb-t">Preview</span></button>
       <button onclick="openPhoneQR()" title="Connect your phone as the remote — scan the QR" class="hb">${ic('phone')}<span class="hb-t">Phone remote</span></button>
       <button onclick="openMoreSheet()" title="More — phone remote, shortcuts, festival designs, log out…" class="hb">${ic('list')}<span class="hb-t">More</span>${newUp ? `<span class="hb-badge">${newUp}</span>` : ''}</button>
