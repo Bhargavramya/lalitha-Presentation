@@ -3420,7 +3420,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.34.1';
+const APP_VERSION = '4.34.2';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -5611,14 +5611,15 @@ async function buildMediaMeta(meta, file) {
 function deleteMedia(id) {
   const f = mediaMeta(id); if (!f) return;
   const owners = state.members.filter(m => (m.mediaIds || []).includes(id));
-  confirmDelete({ title: `Delete ${f.name}?`, lost: `The file (${fmtSize(f.size)}) will be removed from this computer${owners.length ? ` and unlinked from ${owners.map(o => o.name).join(', ')}` : ''}.${f.driveId ? ' It stays in Google Drive.' : (state.cloudFiles || {})[id] ? ' Its Google Drive copy goes to the Drive bin (kept 30 days).' : ''}`, onConfirm: async () => {
+  // one click, no confirm (owner's choice for files) — Ctrl/⌘ + Z or the toast brings it back
+  {
     state.media = state.media.filter(x => x.id !== id); cloudForget(id);
     state.members.forEach(m => { m.mediaIds = (m.mediaIds || []).filter(x => x !== id); });
     state.run.items = state.run.items.filter(it => !(it.type === 'media' && it.ref === id));
     Object.keys(state.imported).forEach(k => { if (state.imported[k] === id) delete state.imported[k]; });
     if (state.activeMediaId === id && state.view === 'media') { state.view = 'standby'; bump(); }
     saveAndSync(); render(); toast('File deleted  •  Ctrl/⌘ + Z to undo');
-  } });
+  }
 }
 // ---------- Present a file at once: drag it from WhatsApp (or Finder) onto the app, or copy it and press ⌘V ----------
 async function presentFilesNow(files, how) {
@@ -10623,9 +10624,10 @@ async function openSharePicker() {
   const D = window.lalithaDesktop;
   const perm = D.sharePerm ? await D.sharePerm() : 'granted';
   if (perm !== 'granted' && D.platform === 'darwin') {
+    try { await D.shareSources(); } catch (e) { } // asking once makes macOS list this app under Screen Recording
     return openSheet(`${sheetHead('Share a window', 'Allow screen sharing once')}<div class="p-5 space-y-3 text-sm text-gray-700">
       <p>macOS needs your OK before this app can show another window on the projector.</p>
-      <ol class="list-decimal pl-5 space-y-1"><li>Click <b>Open System Settings</b>.</li><li>Turn on <b>Lalitha Presentation</b> under <b>Screen &amp; System Audio Recording</b>.</li><li>Quit and open the app again, then press <b>Share window</b>.</li></ol>
+      <ol class="list-decimal pl-5 space-y-1"><li>Click <b>Open System Settings</b>.</li><li>Turn on <b>Lalitha Presentation</b> under <b>Screen &amp; System Audio Recording</b>. Not in the list? Click <b>+</b>, pick it from Applications and click Open.</li><li>Quit and open the app again, then press <b>Share window</b>.</li></ol>
       <div class="flex justify-end gap-2"><button onclick="closeSheet()" class="${BTN_LIGHT}">Later</button><button onclick="window.lalithaDesktop.shareOpenSettings(); closeSheet()" class="${BTN_RED}">${ic('gear')} Open System Settings</button></div></div>`);
   }
   const ov = openSheet(`${sheetHead('Share a window', 'Pick the window to show on the projector')}<div id="shareList" class="p-5 grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto"><div class="col-span-full text-center text-sm text-gray-500 py-8">Looking for open windows…</div></div>`, { wide: true });
