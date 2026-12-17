@@ -900,22 +900,17 @@ details[open] > summary::after { content: '−'; }
 .key-tip kbd { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 5px; background: #fff; color: #111827; font: 800 12px ui-monospace, Menlo, monospace; }
 @keyframes keyTipIn { from { opacity: 0; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .key-tip { animation: none; } }
-/* layout 4B: tools on the preview */
-.mini-tools { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
-.mini-tools > * { pointer-events: auto; }
-.mini-tools .mt-top { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
-.mini-tools .mt-c { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.95); color: #111827; box-shadow: 0 1px 4px rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; transition: transform .08s; }
-.mini-tools .mt-c:hover { background: #fff; }
-.mini-tools .mt-aa { font-weight: 800; font-size: 12px; }
-.mini-tools .mt-bar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 2px; background: rgba(17,24,39,.86); padding: 3px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.2); white-space: nowrap; }
-.mini-tools .mt-b { height: 28px; min-width: 30px; padding: 0 6px; border-radius: 7px; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 700; }
-.mini-tools .mt-b:hover { background: rgba(255,255,255,.14); }
-.mini-tools .mt-b.on { background: #CF2030; }
-.mini-tools .mt-frz.on { background: #2563EB; }
-.mini-tools .mt-z { font-variant-numeric: tabular-nums; min-width: 40px; font-size: 11px; }
-.mini-tools .mt-frozen { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 5px; background: #2563EB; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; padding: 4px 8px; border-radius: 7px; }
-.mini-tools button:active { transform: scale(.94); }
-.mini-tools .mt-bar .mt-b:active { transform: scale(.92); }
+/* layout 4B: preview tools in one slim row under the preview (never covers the slide) */
+.mini-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.mini-row .mr-g { display: flex; align-items: center; gap: 2px; background: #F3F4F6; border-radius: 10px; padding: 2px; }
+.mini-row .mr-b { height: 30px; min-width: 30px; padding: 0 6px; border-radius: 8px; color: #374151; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 700; transition: transform .08s; }
+.mini-row .mr-b:hover { background: #fff; color: #111827; }
+.mini-row .mr-b:active { transform: scale(.92); }
+.mini-row .mr-b.on { background: #CF2030; color: #fff; }
+.mini-row .mr-black.on { background: #111827; }
+.mini-row .mr-frz.on { background: #2563EB; color: #fff; }
+.mini-row .mr-z { min-width: 40px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mini-row .mr-aa { font-weight: 800; font-size: 12px; }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -3386,7 +3381,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.31.0';
+const APP_VERSION = '4.31.1';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -10783,7 +10778,7 @@ function operatorSkeleton() {
         <section class="lg:col-span-8 flex flex-col gap-2 lg:min-h-0"><div id="opTabs" class="shrink-0"></div><div id="opPanel" class="op-panel flex-1 lg:min-h-0 flex flex-col"></div></section>
         <aside id="opAside" class="lg:col-span-4 lg:min-h-0 lg:overflow-y-auto flex flex-col bg-white rounded-2xl border border-gray-200 p-3 shadow-sm gap-2">
           <div class="flex items-center justify-between gap-2 shrink-0"><div class="min-w-0 text-xs text-gray-500 truncate">On projector: <b id="liveTitle" class="text-gray-900"></b></div><span class="flex items-center gap-2 shrink-0"><span id="festPill"></span><span id="connBadge" class="text-[11px] font-bold"></span></span></div>
-          <div class="relative shrink-0"><div id="miniHost" class="stage-host mini rounded-xl border border-gray-200 overflow-hidden"></div><div id="miniTools" class="mini-tools"></div></div>
+          <div class="shrink-0"><div id="miniHost" class="stage-host mini rounded-xl border border-gray-200 overflow-hidden"></div><div id="miniTools" class="mini-row"></div></div>
           <div id="opControl" class="shrink-0"></div>
           <div id="opSideTabs" class="shrink-0"></div>
           <div id="opContext" class="side-body flex-1 overflow-y-auto pr-0.5"></div>
@@ -10884,21 +10879,19 @@ function renderOperatorGridHTML() {
 
 function miniToolsHTML() {
   const z = state.zoom || { z: 1 }, media = state.view === 'media';
-  const tb = (call, icn, label, on) => `<button onclick="${call}" title="${label}" aria-label="${label}" class="mt-b ${on ? 'on' : ''}">${ic(icn, 'w-4 h-4')}</button>`;
-  return `${state.frozen ? `<div class="mt-frozen">${ic('freeze', 'w-3.5 h-3.5')} FROZEN · projector holds its slide</div>` : ''}
-    <div class="mt-top">
-      <button onclick="editCurrentSlide()" title="${esc(editSlideLabel())}" aria-label="${esc(editSlideLabel())}" class="mt-c">${ic('edit', 'w-4 h-4')}</button>
-      ${media ? '' : `<button onclick="openWordsEditor()" title="Edit words on this slide" aria-label="Edit words on this slide" class="mt-c mt-aa">Aa</button>
-      <button onclick="saveSlidePhoto()" title="Save this slide as a picture" aria-label="Save this slide as a picture" class="mt-c">${ic('image', 'w-4 h-4')}</button>`}
-    </div>
-    <div class="mt-bar">
+  const tb = (call, icn, label, on, cls = '') => `<button onclick="${call}" title="${label}" aria-label="${label}" class="mr-b ${cls} ${on ? 'on' : ''}">${ic(icn, 'w-4 h-4')}</button>`;
+  return `<div class="mr-g">
       ${tb('togglePointer()', 'pointer', 'Laser pointer', pointerMode)}
       ${tb('zoomBy(1/1.25)', 'zout', 'Zoom out')}
-      <button onclick="setZoom(1,.5,.5)" id="zoomLabel" title="Reset zoom" class="mt-b mt-z">${Math.round(z.z * 100)}%</button>
+      <button onclick="setZoom(1,.5,.5)" id="zoomLabel" title="Reset zoom" class="mr-b mr-z">${Math.round(z.z * 100)}%</button>
       ${tb('zoomBy(1.25)', 'zin', 'Zoom in')}
-      ${tb('toggleBlack()', 'black', 'Black screen', state.black)}
+      ${tb('toggleBlack()', 'black', 'Black screen', state.black, 'mr-black')}
       ${tb('replaySlideAnimation()', 'replay', 'Replay animation')}
-      <button onclick="toggleFreeze()" title="Freeze the projector — it keeps this slide (animations and timer keep running) while you work" class="mt-b mt-frz ${state.frozen ? 'on' : ''}">${ic('freeze', 'w-4 h-4')}<span>${state.frozen ? 'Unfreeze' : 'Freeze'}</span></button>
+      <button onclick="toggleFreeze()" title="Freeze the projector — it keeps this slide (animations and timer keep running) while you work" class="mr-b mr-frz ${state.frozen ? 'on' : ''}">${ic('freeze', 'w-4 h-4')}<span>${state.frozen ? 'Frozen' : 'Freeze'}</span></button>
+    </div>
+    <div class="mr-g">
+      ${tb('editCurrentSlide()', 'edit', esc(editSlideLabel()))}
+      ${media ? '' : `<button onclick="openWordsEditor()" title="Edit words on this slide" aria-label="Edit words on this slide" class="mr-b mr-aa">Aa</button>${tb('saveSlidePhoto()', 'image', 'Save this slide as a picture')}`}
     </div>`;
 }
 function opRoundLabel() {
