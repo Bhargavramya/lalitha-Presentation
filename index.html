@@ -3420,7 +3420,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.35.0';
+const APP_VERSION = '4.36.0';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -8335,13 +8335,22 @@ msgHandlers.REMOTE = m => {
   lanPushStatus(); netNudge();
 };
 
+function lanUpList() {
+  // the next two members (in seat order) when the member round is on
+  if (currentStep() !== 'members' || S().flow.order === 'random') return [];
+  const out = []; let id = state.view === 'member' ? state.activeMemberId : null;
+  for (let i = 0; i < 2; i++) { id = nextMemberId(id, 1); const m = id && state.members.find(x => x.id === id); if (!m || out.some(o => o.id === m.id)) break; out.push({ id: m.id, name: m.name, business: m.business || '', ini: getInitials(m.name) }); }
+  return out;
+}
 function lanStatus() {
   const plain = s => String(s || '').replace(/<[^>]*>/g, '');
   const ph = p => /^photos\//.test(p || '') ? p : '';
   const lbl = { member: roundLabel(), education: 'Educational slot', visitor: 'Visitor introduction', media: 'Presentation', testimonials: 'Testimonial' }[state.view] || 'On the projector';
   const md = state.view === 'media' ? mediaMeta(state.activeMediaId) : null;
   return {
-    title: plain(liveTitle()), label: lbl, view: state.view, step: currentStep(), upNext: upNextLabel(),
+    title: plain(liveTitle()), label: lbl, view: state.view, step: currentStep(), upNext: upNextLabel(), upList: lanUpList(),
+    duration: +state.timer.duration || 30, onBiz: (() => { const m = state.view === 'member' && state.members.find(x => x.id === state.activeMemberId); return m ? [m.business || m.category || '', (seatedMembers().findIndex(x => x.id === m.id) + 1) + ' of ' + seatedMembers().length].filter(Boolean).join(' • ') : ''; })(),
+    onPhoto: (() => { const m = state.view === 'member' && state.members.find(x => x.id === state.activeMemberId); return m ? ph(m.photo) : ''; })(),
     remainingMs: getRemMs(), running: !!state.timer.running, warnAt: +S().timer.warnAt || 10, black: !!state.black, frozen: !!state.frozen,
     round: state.round, rounds: ROUNDS.map(r => [r[0], r[1]]), autoStart: !!S().flow.autoStartTimer,
     memberId: state.activeMemberId, visitorId: state.activeVisitorId, eduId: state.eduMemberId, testiIdx: state.testiIdx || 0,
