@@ -3414,7 +3414,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.33.1';
+const APP_VERSION = '4.33.2';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -10904,7 +10904,6 @@ function opHeaderHTML() {
       <button id="undoBtn" onclick="undo()" ${undoStack.length ? '' : 'disabled'} title="Undo (Ctrl/⌘ + Z)" aria-label="Undo" class="hb hb-ic">${ic('undo')}</button>
       <button id="redoBtn" onclick="redo()" ${redoStack.length ? '' : 'disabled'} title="Redo (Ctrl/⌘ + Shift + Z)" aria-label="Redo" class="hb hb-ic">${ic('redo')}</button>
       <span class="hb-sep"></span>
-      <button onclick="pickUpload()" class="hb">${ic('upload')}<span class="hb-t">Upload</span></button>
       <button onclick="setTab(state.tab === 'media' ? 'members' : 'media')" title="${state.tab === 'media' ? 'Back to members' : 'All presentation files — click one to present it'}" class="hb ${state.tab === 'media' ? 'hb-on' : ''}">${ic('file')}<span class="hb-t">Files${state.media.length ? ` <span class="hb-n">${state.media.length}</span>` : ''}</span></button>
       <button onclick="startPreview()" title="Preview on this screen" class="hb">${ic('eye')}<span class="hb-t">Preview</span></button>
       <button onclick="openPhoneQR()" title="Connect your phone as the remote — scan the QR" class="hb">${ic('phone')}<span class="hb-t">Phone remote</span></button>
