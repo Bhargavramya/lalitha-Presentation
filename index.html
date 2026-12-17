@@ -3420,7 +3420,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.34.0';
+const APP_VERSION = '4.34.1';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -10608,7 +10608,7 @@ async function openShareWindow() {
       <p>This desktop app is an older version that can't show other windows yet.</p>
       <p><b>Mac:</b> menu <b>Lalitha Presentation → Check for Updates…</b> &nbsp;•&nbsp; <b>Windows:</b> <b>Help → Check for Updates…</b>. Download the new version and open it once. Your members, slides and files stay.</p>
       <p>Until then: drag WhatsApp onto the projector screen, or open this app in Chrome.</p>
-      <div class="flex justify-end"><button onclick="closeSheet()" class="${BTN_DARK}">OK</button></div></div>`);
+      <div class="flex justify-end gap-2"><button onclick="closeSheet()" class="${BTN_LIGHT}">Later</button><button onclick="closeSheet(); window.lalithaDesktop.checkForUpdates && window.lalithaDesktop.checkForUpdates()" class="${BTN_RED}">${ic('download')} Update now</button></div></div>`);
     return toast('Sharing a window needs Chrome, Edge or the desktop app', 5000);
   }
   if (window.lalithaDesktop) return openSharePicker();
