@@ -4,6 +4,11 @@ contextBridge.exposeInMainWorld('lalithaDesktop', {
   isDesktop: true,
   platform: process.platform,
   checkForUpdates: () => ipcRenderer.invoke('desktop:check-updates'),
+  // Share a window (WhatsApp etc.) on the projector
+  shareSources: () => ipcRenderer.invoke('share:sources'),
+  sharePick: id => ipcRenderer.invoke('share:pick', id),
+  sharePerm: () => ipcRenderer.invoke('share:perm'),
+  shareOpenSettings: () => ipcRenderer.invoke('share:open-settings'),
   retry: () => ipcRenderer.invoke('desktop:retry'),
   // Wi-Fi link: phone remote + projector on another computer
   lan: true,

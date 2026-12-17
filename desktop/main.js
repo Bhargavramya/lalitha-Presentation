@@ -1,7 +1,7 @@
 // Lalitha Presentation — desktop app for Mac and Windows (Electron)
 // Loads the live app from GitHub Pages, so every change pushed to GitHub reaches
 // Mac, Windows and the web at once. Works offline after the first run (service worker cache).
-const { app, BrowserWindow, screen, shell, Menu, dialog, ipcMain, net } = require('electron');
+const { app, BrowserWindow, screen, shell, Menu, dialog, ipcMain, net, desktopCapturer, session, systemPreferences } = require('electron');
 const path = require('path');
 const lan = require('./lan');
 
@@ -158,9 +158,28 @@ ipcMain.handle('lan:start', () => lan.start(() => mainWin));
 ipcMain.handle('lan:stop', () => lan.stop());
 ipcMain.handle('lan:info', () => lan.info());
 ipcMain.handle('lan:reset', () => lan.resetCode());
+// ---------- Share a window on the projector (WhatsApp etc.) ----------
+let sharePicked = null;
+ipcMain.handle('share:sources', async () => {
+  const list = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 400, height: 250 }, fetchWindowIcons: true });
+  return list.map(s => ({ id: s.id, name: s.name, thumb: s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail.toDataURL() : '', icon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : '' }));
+});
+ipcMain.handle('share:pick', (e, id) => { sharePicked = String(id || ''); return true; });
+ipcMain.handle('share:perm', () => IS_MAC ? systemPreferences.getMediaAccessStatus('screen') : 'granted');
+ipcMain.handle('share:open-settings', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'));
+function setupShare() {
+  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+    desktopCapturer.getSources({ types: ['window', 'screen'] }).then(list => {
+      const s = list.find(x => x.id === sharePicked) || list.find(x => x.id.startsWith('screen'));
+      sharePicked = null;
+      if (s) callback({ video: s }); else callback({});
+    }).catch(() => callback({}));
+  });
+}
 ipcMain.handle('desktop:retry', () => { if (mainWin) mainWin.loadURL(APP_URL); });
 
 app.whenReady().then(() => {
+  setupShare();
   buildMenu();
   setupWindowsUpdater();
   createMainWindow();
