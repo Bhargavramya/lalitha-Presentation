@@ -914,6 +914,32 @@ details[open] > summary::after { content: '−'; }
 .edit-menu { position: fixed; z-index: 9000; background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.16); padding: 4px; min-width: 210px; }
 .edit-menu button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #111827; text-align: left; }
 .edit-menu button:hover { background: #F3F4F6; }
+
+/* Referral round explainer */
+.rr-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 0 64px 8px; }
+.rr-top { text-align: left; }
+.rr-top .sb-pill { margin-bottom: 10px; }
+.rr-title { font-size: 2.9em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; margin: 0 0 6px; }
+.rr-sub { margin: 0; font-size: 1.3em; font-weight: 600; color: #4B5563; }
+.rr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.rr-card { display: flex; align-items: flex-start; gap: 16px; background: #F8FAFC; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 20px; }
+.rr-ic { width: 52px; height: 52px; border-radius: 14px; background: color-mix(in srgb, var(--brand, #CF2030) 10%, transparent); color: var(--brand, #CF2030); display: flex; align-items: center; justify-content: center; flex: none; }
+.rr-ic svg { width: 30px; height: 30px; }
+.rr-t { font-size: 1.45em; font-weight: 900; color: #111827; line-height: 1.15; }
+.rr-d { font-size: 1.08em; font-weight: 500; color: #374151; line-height: 1.35; margin-top: 4px; }
+.rr-say { display: flex; align-items: center; gap: 16px; background: #111827; color: #fff; border-radius: 16px; padding: 14px 22px; }
+.rr-say-l { flex: none; font-size: .8em; font-weight: 800; letter-spacing: .14em; color: #FCA5A5; }
+.rr-say-t { font-size: 1.12em; font-weight: 500; line-height: 1.4; }
+.rr-say-t b { font-weight: 800; color: #fff; }
+.stg .rr-title { font-family: var(--hfont, Inter), 'Noto Sans Telugu', system-ui, sans-serif; color: var(--stext, #111827); }
+.stg .rr-card { background: var(--scard, #F8FAFC); border-color: var(--sborder, #e5e7eb); }
+.stg.raise > .rr-main { justify-content: flex-start; }
+
+.drop-shade { position: fixed; inset: 0; z-index: 9500; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: keyTipIn .12s ease-out; }
+.drop-card { background: #fff; border: 3px dashed #CF2030; border-radius: 24px; padding: 36px 48px; max-width: 520px; text-align: center; color: #CF2030; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+.drop-t { font: 900 30px Inter, system-ui, sans-serif; color: #111827; }
+.drop-d { font: 500 15px/1.45 Inter, system-ui, sans-serif; color: #4B5563; }
+@media (prefers-reduced-motion: reduce) { .drop-shade { animation: none; } }
 </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900 antialiased selection:bg-[#CF2030] selection:text-white">
@@ -3384,7 +3410,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.32.0';
+const APP_VERSION = '4.33.0';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -4440,6 +4466,7 @@ function stageCanvasHTML() {
   if (v === 'meetingno') return meetingNoHTML();
   if (v === 'mc') return mcHTML();
   if (v === 'visitorintro') return visitorIntroHTML();
+  if (v === 'referral') return referralRoundHTML();
   if (v === 'education') return eduHTML();
   if (v === 'testimonials') return testiHTML();
   if (v === 'visitorqr') return visitorQRHTML();
@@ -5579,8 +5606,42 @@ function deleteMedia(id) {
     saveAndSync(); render(); toast('File deleted  •  Ctrl/⌘ + Z to undo');
   } });
 }
-document.addEventListener('dragover', e => { if (!IS_STAGE && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#dropZone')?.classList.add('bg-red-50'); } });
-document.addEventListener('drop', e => { if (IS_STAGE || !e.dataTransfer || !e.dataTransfer.files.length) return; if (e.target.closest && e.target.closest('#manageModal')) return; e.preventDefault(); if (state.tab !== 'media') setTab('media'); addMediaFiles(e.dataTransfer.files); });
+// ---------- Present a file at once: drag it from WhatsApp (or Finder) onto the app, or copy it and press ⌘V ----------
+async function presentFilesNow(files, how) {
+  const list = [...(files || [])]; if (!list.length) return;
+  while ($('#modalRoot').children.length) closeSheet();
+  const added = await addMediaFiles(list);
+  if (!added.length) return;
+  openMedia(added[0].id);
+  toast(`On the projector: ${added[0].name}${added.length > 1 ? ` (+${added.length - 1} more in Files)` : ''}`, 4000);
+}
+let dropDepth = 0;
+function dropShade(on) {
+  let d = document.getElementById('dropShade');
+  if (!on) { if (d) d.remove(); dropDepth = 0; return; }
+  if (d) return;
+  d = document.createElement('div'); d.id = 'dropShade'; d.className = 'drop-shade';
+  d.innerHTML = `<div class="drop-card">${ic('monitor', 'w-10 h-10')}<div class="drop-t">Drop to present now</div><div class="drop-d">PDF, PowerPoint (.pptx), photo or video — it goes straight on the projector and is kept in Files.</div></div>`;
+  document.body.appendChild(d);
+}
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+const inManage = e => e.target && e.target.closest && e.target.closest('#manageModal');
+document.addEventListener('dragenter', e => { if (IS_STAGE || !hasFiles(e) || inManage(e)) return; dropDepth++; dropShade(true); });
+document.addEventListener('dragleave', e => { if (IS_STAGE || !hasFiles(e)) return; if (--dropDepth <= 0) dropShade(false); });
+document.addEventListener('dragover', e => { if (!IS_STAGE && hasFiles(e)) { e.preventDefault(); $('#dropZone')?.classList.add('bg-red-50'); } });
+document.addEventListener('drop', e => {
+  dropShade(false);
+  if (IS_STAGE || !e.dataTransfer || !e.dataTransfer.files.length) return; if (inManage(e)) return;
+  if (e.target.closest && e.target.closest('#dropZone')) { e.preventDefault(); if (state.tab !== 'media') setTab('media'); addMediaFiles(e.dataTransfer.files); return; } // the Files tab's own box just adds
+  e.preventDefault(); presentFilesNow(e.dataTransfer.files, 'drop');
+});
+document.addEventListener('paste', e => {
+  if (IS_STAGE) return;
+  const t = e.target; if (t && (t.closest('input, textarea, [contenteditable=true]') || (t.closest && t.closest('#modalRoot > *')))) return;
+  const files = [...((e.clipboardData || {}).files || [])];
+  if (!files.length) return;
+  e.preventDefault(); presentFilesNow(files, 'paste');
+});
 
 function openKeysSheet() { openSheet(`${sheetHead('Keyboard shortcuts', 'Work while this window is in front')}<div class="p-5 overflow-y-auto">${keysHTML()}</div>`); }
 
@@ -6839,9 +6900,9 @@ function slAfter(v) { const s = curSlide(); if (!s) return; s.after = v; ensureF
 const STEP_LABELS = {
   induction: 'New member induction',
   topic: 'Networking topic', anthem: 'National anthem', meetingno: 'Meeting number', keypersons: 'Key persons', head: 'Head table',
-  committee: 'Membership committee', coordinators: 'Key coordinators', mc: 'MC', members: 'Member presentation', education: 'Educational slot', testimonials: 'Testimonials', visitorintro: 'Visitor introduction', logo: 'BNI slide', visitorqr: 'Visitor sign-in QR', chapterstats: 'Chapter stats', vacant: 'Vacant categories', celebrate: 'Birthdays & anniversaries'
+  committee: 'Membership committee', coordinators: 'Key coordinators', mc: 'MC', members: 'Member presentation', education: 'Educational slot', testimonials: 'Testimonials', visitorintro: 'Visitor introduction', referral: 'Referral round', logo: 'BNI slide', visitorqr: 'Visitor sign-in QR', chapterstats: 'Chapter stats', vacant: 'Vacant categories', celebrate: 'Birthdays & anniversaries'
 };
-const DEFAULT_FLOW = ['visitorqr', 'topic', 'anthem', 'meetingno', 'celebrate', 'induction', 'keypersons', 'head', 'committee', 'coordinators', 'mc', 'members', 'education', 'visitorintro', 'testimonials', 'chapterstats', 'vacant', 'logo'];
+const DEFAULT_FLOW = ['visitorqr', 'topic', 'anthem', 'meetingno', 'celebrate', 'induction', 'keypersons', 'head', 'committee', 'coordinators', 'mc', 'members', 'education', 'visitorintro', 'referral', 'testimonials', 'chapterstats', 'vacant', 'logo'];
 
 function ensureFlow() {
   if (!Array.isArray(state.flowSteps) || !state.flowSteps.length) {
@@ -6964,6 +7025,31 @@ function scriptHTML(text) {
   const hint = { name: 'your name', business: 'your business', category: 'your category', invitedBy: "member's name" };
   return esc(text).replace(/_{3,}|\{(name|business|category|invitedBy)\}/g, (m, k) => `<span class="vi-blank"><span class="vi-hint">${k ? hint[k] : ''}</span></span>`);
 }
+// ---------------------------- Referral round explainer ----------------------------
+const RR_ICONS = {
+  one: '<circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><path d="M2.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M10.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/>',
+  inside: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M12 13v5M9.5 15.5L12 18l2.5-2.5"/>',
+  outside: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/>',
+  thanks: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><path d="M15.5 16h3"/>'
+};
+function referralRoundHTML() {
+  const secs = +S().timer.r15 || 15;
+  const card = (k, n, t, d) => `<div class="rr-card an-${n}"><div class="rr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RR_ICONS[k]}</svg></div><div><div class="rr-t">${t}</div><div class="rr-d">${d}</div></div></div>`;
+  return slideFrame(`<main class="rr-main">
+      <div class="rr-top">
+        <div class="sb-pill an-1">REFERRAL ROUND • ${secs} SECONDS EACH</div>
+        <h1 class="rr-title an-2">Referral round</h1>
+        <p class="rr-sub an-2">Stand up, say your name and business, then tell the chapter what you did since last week.</p>
+      </div>
+      <div class="rr-grid">
+        ${card('one', 3, 'One-to-one (1-2-1)', 'You met a fellow member, one on one, to learn about their business.')}
+        ${card('inside', 3, 'Inside referral', 'You, your family or your company need a member’s product or service.')}
+        ${card('outside', 4, 'Outside referral', 'Someone you know — a friend, client or contact — needs a member’s service. You connect them.')}
+        ${card('thanks', 4, 'Thank you note (TYFCB)', 'Thank a member for business you closed through their referral. Say the amount in ₹.')}
+      </div>
+      <div class="rr-say an-5"><span class="rr-say-l">SAY IT LIKE THIS</span><span class="rr-say-t">“I’m <b>[name]</b> from <b>[business]</b>. This week I had <b>2 one-to-ones</b>, gave <b>1 inside</b> and <b>2 outside referrals</b>, and a <b>thank you note of ₹25,000</b> to <b>[member]</b>.”</span></div>
+    </main>`);
+}
 function visitorIntroHTML() {
   const vs = state.visitors, secs = +S().timer.visitorSecs || 15;
   return slideFrame(`<main class="vi-main">
@@ -7068,7 +7154,7 @@ const TH = () => S().theme;
 
 function bgTypeForView(v) {
   if (v === 'member' || v === 'visitor') return 'member';
-  if (['group', 'topic', 'mc', 'meetingno', 'visitorintro', 'visitorqr', 'chapterstats', 'vacant', 'education', 'testimonials'].includes(v)) return 'leadership';
+  if (['group', 'topic', 'mc', 'meetingno', 'visitorintro', 'referral', 'visitorqr', 'chapterstats', 'vacant', 'education', 'testimonials'].includes(v)) return 'leadership';
   if (v === 'anthem') return 'anthem';
   if (['standby', 'logo', 'summary', 'shuffle'].includes(v)) return 'welcome';
   return null;
@@ -7468,6 +7554,7 @@ function editCurrentSlide() {
   if (v === 'topic') return openQuickEdit('topic');
   if (v === 'meetingno') return openQuickEdit('meetingno');
   if (v === 'visitorintro') return openQuickEdit('visitorintro');
+  if (v === 'referral') return openWordsEditor();
   if (v === 'chapterstats') return openQuickEdit('chapterstats');
   if (v === 'vacant') return openQuickEdit('vacant');
   if (v === 'induction') return inductPhase() === 'oath' ? openOathEdit() : openInductPicker();
