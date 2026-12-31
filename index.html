@@ -3420,7 +3420,7 @@ var bu={},wu={};var Su,Mu=function(){function t(t,e,n){var r=this;this._sleepAft
 // =========================================================================
 // BNI NUCLEUS VIZAG — PRESENTER  (core: state, sync, storage, timer, audio)
 // =========================================================================
-const APP_VERSION = '4.36.1';
+const APP_VERSION = '4.36.2';
 // what people see: one short number, e.g. "Version 4.21" (the last part is only for the update check)
 const APP_VER_SHOW = APP_VERSION;
 const STORAGE_KEY = 'bni_nucleus_vizag_corporate_v3';
@@ -3535,7 +3535,9 @@ const DEFAULT_MEMBERS = [
 const ROSTER_PHONES = {"m1": "+91 98665 99975", "m2": "+91 98481 90700", "m3": "+91 99480 92346", "m4": "+91 96523 70022", "m5": "+91 98488 74952", "m6": "+91 95059 07003", "m7": "+91 98667 50583", "m38": "+91 98886 49444", "m8": "+91 91779 67779", "m9": "+91 88855 18786", "m10": "+91 63005 50693", "m11": "+91 80192 92227", "m39": "+91 96761 11129", "m12": "+91 81848 49111", "m13": "+91 95818 87777", "m14": "+91 96668 91333", "m15": "+91 90004 55900", "m16": "+91 97004 77222", "m17": "+91 97053 11633", "m18": "+91 95731 77576", "m19": "+91 95535 03989", "m20": "+91 82530 26981", "m21": "+91 83749 16191", "m22": "+91 96924 42888", "m23": "+91 92467 57444", "m24": "+91 94947 60959", "m25": "+91 98854 10088", "m26": "+91 81251 76413", "m27": "+91 70362 16660", "m28": "+91 90327 17635", "m29": "+91 98482 64978", "m30": "+91 99510 12456", "m31": "+91 86866 12186", "m32": "+91 89789 92204", "m33": "+91 98805 55574", "m34": "+91 90591 22243", "m35": "+91 98855 40283", "m36": "+91 98851 82661", "m37": "+91 90524 94937"};
 const ROSTER_STATS = {"m1": {"o2o": 814, "refs": 429, "tyfcb": "₹2.80 Cr"}, "m2": {"o2o": 547, "refs": 736, "tyfcb": "₹10.70 Cr"}, "m3": {"o2o": 126, "refs": 279, "tyfcb": "₹148 Cr"}, "m4": {"o2o": 413, "refs": 721, "tyfcb": "₹7.25 Cr"}, "m5": {"o2o": 264, "refs": 821, "tyfcb": "₹3.99 Cr"}, "m6": {"o2o": 2, "refs": 0, "tyfcb": "₹15K"}, "m7": {"o2o": 1169, "refs": 864, "tyfcb": "₹2.37 Cr"}, "m38": {"o2o": 29, "refs": 58, "tyfcb": "₹20 Lakhs"}, "m8": {"o2o": 616, "refs": 532, "tyfcb": "₹4.31 Cr"}, "m9": {"o2o": 12, "refs": 27, "tyfcb": "₹3 Lakhs"}, "m10": {"o2o": 505, "refs": 237, "tyfcb": "₹3.18 Cr"}, "m11": {"o2o": 229, "refs": 123, "tyfcb": "₹67 Lakhs"}, "m39": {"o2o": 500, "refs": 214, "tyfcb": "₹34.5 Lakhs"}, "m12": {"o2o": 197, "refs": 141, "tyfcb": "₹49 Lakhs"}, "m13": {"o2o": 62, "refs": 132, "tyfcb": "₹1.38 Cr"}, "m14": {"o2o": 239, "refs": 414, "tyfcb": "₹2.69 Cr"}, "m15": {"o2o": 121, "refs": 120, "tyfcb": "₹36 Lakhs"}, "m16": {"o2o": 1113, "refs": 283, "tyfcb": "₹1.42 Cr"}, "m17": {"o2o": 441, "refs": 411, "tyfcb": "₹73.42 Lakhs"}, "m18": {"o2o": 964, "refs": 668, "tyfcb": "₹2.52 Cr"}, "m19": {"o2o": 357, "refs": 176, "tyfcb": "₹1.14 Cr"}, "m20": {"o2o": 118, "refs": 148, "tyfcb": "₹2.36 Cr"}, "m21": {"o2o": 983, "refs": 549, "tyfcb": "₹2.40 Cr"}, "m22": {"o2o": 33, "refs": 28, "tyfcb": "₹7 Lakhs"}, "m23": {"o2o": 295, "refs": 269, "tyfcb": "₹1.70 Cr"}, "m24": {"o2o": 289, "refs": 143, "tyfcb": "₹1.48 Cr"}, "m25": {"o2o": 371, "refs": 244, "tyfcb": "₹68 Lakhs"}, "m26": {"o2o": 249, "refs": 220, "tyfcb": "₹3.72 Cr"}, "m27": {"o2o": 136, "refs": 162, "tyfcb": "₹4 Cr"}, "m28": {"o2o": 319, "refs": 152, "tyfcb": "₹41.7 Lakhs"}, "m29": {"o2o": 384, "refs": 261, "tyfcb": "₹95 Lakhs"}, "m30": {"o2o": 61, "refs": 53, "tyfcb": "₹47 Lakhs"}, "m31": {"o2o": 387, "refs": 287, "tyfcb": "₹1.43 Cr"}, "m32": {"o2o": 267, "refs": 136, "tyfcb": "₹69.33 Lakhs"}, "m33": {"o2o": 292, "refs": 266, "tyfcb": "₹1.94 Cr"}, "m34": {"o2o": 22, "refs": 11, "tyfcb": "₹26.4 Lakhs"}, "m35": {"o2o": 133, "refs": 119, "tyfcb": "₹4.54 Lakhs"}, "m36": {"o2o": 562, "refs": 456, "tyfcb": "₹7.65 Cr"}, "m37": {"o2o": 158, "refs": 144, "tyfcb": "₹76.98 Lakhs"}};
 const ROSTER_TAGS = {"m35": ["President"], "m34": ["Vice President"], "m36": ["Secretary Treasurer"], "m37": ["Lead Visitor Host"], "m7": ["Chapter Growth"], "m2": ["Mentor Coordinator"], "m33": ["Application Review"], "m4": ["Referral Quality Check"], "m18": ["Attendance"], "m12": ["Go Green"], "m14": ["Educational Coordinator"], "m26": ["Feature Presentation"], "m1": ["121 Coordinator"], "m17": ["Hygiene Coordinator"], "m21": ["Connect Coordinator"], "m20": ["Ask Coordinator"], "m23": ["Social Media & Branding"], "m10": ["Business Growth"], "m30": ["Events Coordinator"], "m9": ["Events Coordinator"], "m31": ["Events Coordinator"]};
-DEFAULT_MEMBERS.forEach(m => { m.phone = ROSTER_PHONES[m.id] || ''; m.tags = ROSTER_TAGS[m.id] || []; m.stats = ROSTER_STATS[m.id] || null; });
+// Birthdays from the attendance sheet (day and month only; 1900 = year not known)
+const ROSTER_BDAYS = {"m7": "1900-01-02", "m17": "1900-01-25", "m38": "1900-03-14", "m3": "1900-04-01", "m14": "1900-04-03", "m30": "1900-04-10", "m26": "1900-04-18", "m23": "1900-04-22", "m21": "1900-04-25", "m29": "1900-05-07", "m39": "1900-05-08", "m31": "1900-05-10", "m36": "1900-05-24", "m11": "1900-05-28", "m37": "1900-05-30", "m9": "1900-05-31", "m16": "1900-06-16", "m12": "1900-06-18", "m4": "1900-07-01", "m24": "1900-07-06", "m10": "1900-07-31", "m18": "1900-08-08", "m22": "1900-08-24", "m6": "1900-09-03", "m35": "1900-09-07", "m25": "1900-09-09", "m33": "1900-09-10", "m15": "1900-09-10", "m13": "1900-10-05", "m28": "1900-10-12", "m27": "1900-10-13", "m32": "1900-10-31", "m19": "1900-11-08", "m2": "1900-11-12", "m5": "1900-11-22", "m1": "1900-11-25", "m34": "1900-12-17", "m20": "1900-12-27", "m8": "1900-12-31"};
+DEFAULT_MEMBERS.forEach(m => { m.phone = ROSTER_PHONES[m.id] || ''; m.bday = ROSTER_BDAYS[m.id] || ''; m.tags = ROSTER_TAGS[m.id] || []; m.stats = ROSTER_STATS[m.id] || null; });
 
 // Chapter roles (from the Nucleus Roster Book)
 const ROLE_GROUPS = [
@@ -3620,6 +3622,13 @@ function normalizeState(p) {
 // One-time fix: bring saved rosters in line with the chapter PowerPoint (names, businesses, categories, photos)
 const ROSTER_REV = 4;
 const ALL_ROLES = () => ROLE_GROUPS.flatMap(g => g.roles);
+// One-time: add members' birthdays from the sheet, without touching a birthday already saved
+function applyBdayFill(st) {
+  if ((st.bdayRev || 0) >= 1) return st;
+  (st.members || []).forEach(m => { if (!m.bday && ROSTER_BDAYS[m.id]) m.bday = ROSTER_BDAYS[m.id]; });
+  (st.former || []).forEach(m => { if (!m.bday && ROSTER_BDAYS[m.id]) m.bday = ROSTER_BDAYS[m.id]; });
+  st.bdayRev = 1; return st;
+}
 function applyRosterFix(st) {
   if ((st.rosterRev || 0) >= ROSTER_REV) return st;
   const roles = new Set(ALL_ROLES());
@@ -3672,11 +3681,11 @@ function applySettingsFix(st) {
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return applySettingsFix(applyRosterFix(normalizeState(JSON.parse(raw))));
+    if (raw) return applyBdayFill(applySettingsFix(applyRosterFix(normalizeState(JSON.parse(raw)))));
     const old = localStorage.getItem(OLD_KEY);
-    if (old) return applySettingsFix(applyRosterFix(normalizeState(migrateV2(JSON.parse(old)))));
+    if (old) return applyBdayFill(applySettingsFix(applyRosterFix(normalizeState(migrateV2(JSON.parse(old))))));
   } catch (e) { console.warn(e); }
-  const fresh = normalizeState(null); fresh.settingsRev = 10; fresh.rosterRev = ROSTER_REV; // a new device starts with every settings update already in place
+  const fresh = normalizeState(null); fresh.settingsRev = 10; fresh.rosterRev = ROSTER_REV; fresh.bdayRev = 1; // a new device starts with every settings update already in place
   return fresh;
 }
 
@@ -6527,7 +6536,7 @@ function openMemberSheet(id) {
         <div><label class="text-xs font-bold text-gray-600">Location</label><input name="location" class="${inp}" value="${esc(m.location)}"></div>
         <div><label class="text-xs font-bold text-gray-600">Email</label><input name="email" type="email" inputmode="email" class="${inp}" value="${esc(m.email || '')}"></div>
         <div><label class="text-xs font-bold text-gray-600">Instagram / social</label><input name="social" class="${inp}" placeholder="@yourbusiness" value="${esc(m.social || '')}"></div>
-        <div><label class="text-xs font-bold text-gray-600">Birthday</label><input name="bday" type="date" class="${inp}" value="${esc(m.bday || '')}"></div>
+        <div><label class="text-xs font-bold text-gray-600">Birthday${/^1900-/.test(m.bday || '') ? ' <span class="font-normal text-gray-400">(year not known — only the day and month are used)</span>' : ''}</label><input name="bday" type="date" class="${inp}" value="${esc(m.bday || '')}"></div>
         <div><label class="text-xs font-bold text-gray-600">Anniversary (BNI joining or business start)</label><input name="anniv" type="date" class="${inp}" value="${esc(m.anniv || '')}"></div>
         <div class="sm:col-span-2"><label class="text-xs font-bold text-gray-600">Tagline (one line under the business name)</label><input name="tagline" class="${inp}" placeholder="e.g. Since 1985 • Weddings & Corporate Events" value="${esc(m.tagline || '')}"></div>
       </div>
@@ -7344,7 +7353,7 @@ async function buildSyncPayload() {
 async function applySyncPayload(data) {
   for (const [k, u] of Object.entries(data.images || {})) await idbPut(k, await dataURLToBlob(u));
   const keep = { media: state.media, imported: state.imported, uploads: S().uploads, sync: S().sync };
-  state = normalizeState(data.state); state.rosterRev = Math.max(state.rosterRev || 0, ROSTER_REV); state.settingsRev = Math.max(state.settingsRev || 0, 10);
+  state = applyBdayFill(normalizeState(data.state)); state.rosterRev = Math.max(state.rosterRev || 0, ROSTER_REV); state.settingsRev = Math.max(state.settingsRev || 0, 10);
   const have = new Set(keep.media.map(f => f.id));
   state.media = keep.media.concat((state.media || []).filter(f => !have.has(f.id) && (state.cloudFiles || {})[f.id])); state.imported = keep.imported; state.settings.uploads = keep.uploads; state.settings.sync = keep.sync;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { }
