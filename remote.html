@@ -72,6 +72,10 @@
   .pbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #E5E7EB; background: #fff; font-weight: 800; font-size: 13px; color: #111827; }
   .onnow { flex: none; font-size: 11px; font-weight: 900; color: #CF2030; letter-spacing: .06em; }
   .sno { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: #CF2030; color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .hdl { flex: none; width: 44px; height: 44px; margin: -6px -8px -6px 0; display: flex; align-items: center; justify-content: center; color: #9CA3AF; touch-action: none; cursor: grab; }
+  .rowc.drag { position: relative; z-index: 3; box-shadow: 0 12px 28px rgba(0,0,0,.18); border-color: #CF2030; background: #fff; transform: scale(1.02); transition: none; }
+  .rowc.moving { transition: transform .15s; }
+  .modes { display: flex; background: #E5E7EB; border-radius: 12px; padding: 3px; margin-bottom: 10px; } .modes button { flex: 1; height: 38px; border-radius: 10px; font-weight: 800; font-size: 13px; color: #374151; } .modes button.on { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
   .dn { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #DCFCE7; color: #166534; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { padding: 0 12px; border-radius: 12px; background: #fff; border: 1px solid #E5E7EB; font-size: 13px; font-weight: 700; color: #374151; min-height: 42px; }
@@ -175,8 +179,10 @@
   <div class="actbar" id="seatStart"><button onclick="seatBegin()" id="seatBtn">Seating order</button><button onclick="mPanel('add')">+ Add</button><button onclick="mPanel('remove')">Remove</button></div>
   <div id="mPanel" style="display:none"></div>
   <div id="seatMode" style="display:none">
-    <div class="help" id="seatHelp">Tap members in the order they are sitting: seat 1 first, then 2, 3…</div>
-    <div class="actbar"><button onclick="seatUndo()">Undo</button><button onclick="seatPick=[]; paintMembers()">Start again</button><button onclick="seatMode=false; paintMembers()">Cancel</button></div>
+    <div class="modes"><button id="smDrag" onclick="seatSetHow('drag')">Drag to arrange</button><button id="smTap" onclick="seatSetHow('tap')">Tap in order</button></div>
+    <div class="help" id="seatHelp"></div>
+    <div class="actbar" id="seatTapBar"><button onclick="seatUndo()">Undo</button><button onclick="seatPick=[]; paintMembers()">Start again</button><button onclick="seatMode=false; paintMembers()">Cancel</button></div>
+    <div class="actbar" id="seatDragBar"><button onclick="seatDragReset()">Reset</button><button onclick="seatMode=false; paintMembers()">Cancel</button></div>
   </div>
   <input class="search" id="q" placeholder="Search name or business" oninput="paintMembers()" onfocus="this.select()" autocomplete="off">
   <div class="seg" id="seg"></div>
@@ -404,21 +410,63 @@
       <div class="actbar" style="margin:0"><button onclick="rmPick=''; paintMembers()">Cancel</button><button class="go" onclick="rmLeft()">Yes, left BNI</button></div></div>`
       : `<div class="help">Tap the member who left BNI.${F.length ? ` <a href="#" onclick="mPanel('former'); return false" style="color:#9E1724">Former members (${F.length})</a>` : ''} <a href="#" onclick="mPanel('remove'); return false" style="color:#9E1724;float:right">Cancel</a></div>`;
   }
-  function seatBegin() { mMode = ''; seatMode = true; seatPick = []; $('q').value = ''; seg = 'all'; paintMembers(); window.scrollTo(0, 0); }
+  let seatHow = 'drag', dragOrder = [], dragDirty = false;
+  function seatCurrentOrder() { const L = st.members || []; return [...L.filter(m => m.seat).sort((a, b) => a.seat - b.seat), ...L.filter(m => !m.seat)].map(m => m.id); }
+  function seatBegin() { mMode = ''; seatMode = true; seatPick = []; seatHow = 'drag'; dragOrder = seatCurrentOrder(); dragDirty = false; $('q').value = ''; seg = 'all'; paintMembers(); window.scrollTo(0, 0); }
+  function seatSetHow(h) { seatHow = h; seatPick = []; if (h === 'drag' && !dragDirty) dragOrder = seatCurrentOrder(); vib(6); paintMembers(); }
+  function seatDragReset() { dragOrder = seatCurrentOrder(); dragDirty = false; paintMembers(); }
+  function seatMove(id, d) { const i = dragOrder.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= dragOrder.length) return; dragOrder.splice(i, 1); dragOrder.splice(j, 0, id); dragDirty = true; vib(6); paintMembers(); }
+  function seatDragSave() { cmd('seat', dragOrder.slice()); seatMode = false; dragDirty = false; toast('Seating order sent: ' + dragOrder.length + ' seats'); setTimeout(paintMembers, 50); }
+  // drag a row by its handle: hold ≡ and move up or down; the list scrolls at the top and bottom edges
+  let dg = null;
+  function dragStart(e, id) {
+    e.preventDefault(); const row = e.currentTarget.closest('.rowc'); if (!row) return;
+    const rows = [...document.querySelectorAll('#members .rowc')], h = row.getBoundingClientRect().height + 8;
+    dg = { id, row, rows, h, y0: e.clientY, from: rows.indexOf(row), to: rows.indexOf(row), sy: window.scrollY, pid: e.pointerId };
+    row.classList.add('drag'); rows.forEach(r => { if (r !== row) r.classList.add('moving'); });
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+    vib(12); dg.timer = setInterval(dragEdge, 30);
+  }
+  function dragEdge() { if (!dg) return; const y = dg.lastY || dg.y0, vh = innerHeight; if (y < 110) window.scrollBy(0, -10); else if (y > vh - 150) window.scrollBy(0, 10); dragPaint(); }
+  function dragMove(e) { if (!dg || e.pointerId !== dg.pid) return; e.preventDefault(); dg.lastY = e.clientY; dragPaint(); }
+  function dragPaint() {
+    const dy = (dg.lastY || dg.y0) - dg.y0 + (window.scrollY - dg.sy);
+    dg.row.style.transform = `translateY(${dy}px) scale(1.02)`;
+    const to = Math.max(0, Math.min(dg.rows.length - 1, dg.from + Math.round(dy / dg.h)));
+    if (to !== dg.to) { dg.to = to; vib(5); }
+    dg.rows.forEach((r, i) => { if (r === dg.row) return; let s = 0; if (dg.from < dg.to && i > dg.from && i <= dg.to) s = -dg.h; if (dg.from > dg.to && i >= dg.to && i < dg.from) s = dg.h; r.style.transform = s ? `translateY(${s}px)` : ''; });
+  }
+  function dragEnd(e) {
+    if (!dg) return; clearInterval(dg.timer);
+    const { from, to } = dg, ids = dg.rows.map(r => r.dataset.id); dg = null;
+    if (to !== from) { const [m] = ids.splice(from, 1); ids.splice(to, 0, m); dragOrder = ids; dragDirty = true; vib(10); }
+    paintMembers();
+  }
   function seatUndo() { seatPick.pop(); paintMembers(); }
   function seatTap(id) { const i = seatPick.indexOf(id); if (i >= 0) seatPick.splice(i, 1); else seatPick.push(id); vib(8); paintMembers(); }
   function seatSave() { cmd('seat', seatPick.slice()); seatMode = false; toast('Seating order sent: ' + seatPick.length + ' seats'); setTimeout(paintMembers, 50); }
   function paintMembers() {
-    if (!st) return; const q = $('q').value.trim().toLowerCase(), L = st.members || [], V = st.visitors || [];
+    if (!st || dg) return; const q = $('q').value.trim().toLowerCase(), L = st.members || [], V = st.visitors || [];
     const match = m => !q || (m.name + ' ' + (m.business || '')).toLowerCase().includes(q);
     const nDone = L.filter(m => m.done).length;
     if (seatMode) $('mPanel').style.display = 'none';
     $('seatStart').style.display = seatMode ? 'none' : ''; $('seatMode').style.display = seatMode ? '' : 'none';
     $('seatBtn').textContent = st.seatOn ? 'Seating order ✓' : 'Seating order';
     $('mCount').textContent = `${nDone} done · ${L.length - nDone} waiting`;
-    $('seg').style.display = seatMode ? 'none' : '';
+    $('seg').style.display = seatMode ? 'none' : ''; $('q').style.display = seatMode && seatHow === 'drag' ? 'none' : '';
     $('seg').innerHTML = [['waiting', 'Waiting ' + (L.length - nDone)], ['done', 'Done ' + nDone], ['all', 'All ' + L.length], ['visitors', 'Visitors ' + V.length]].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" onclick="setSeg('${k}')">${l}</button>`).join('');
+    if (seatMode && seatHow === 'drag') {
+      $('smDrag').classList.add('on'); $('smTap').classList.remove('on'); $('seatTapBar').style.display = 'none'; $('seatDragBar').style.display = '';
+      $('seatHelp').innerHTML = 'Hold <b>≡</b> and drag a member to their seat. Seat 1 is at the top.';
+      const known = new Set(L.map(m => m.id)); dragOrder = dragOrder.filter(id => known.has(id)); L.forEach(m => { if (!dragOrder.includes(m.id)) dragOrder.push(m.id); });
+      $('members').innerHTML = dragOrder.map((id, i) => { const m = L.find(x => x.id === id);
+        return `<div class="rowc" data-id="${esc(id)}"><span class="sno">${i + 1}</span>${avatar(m.photo, m.ini, 'sm')}<span class="tx"><b>${esc(m.name)}</b><span>${esc(m.business || '')}</span></span>
+          <span class="hdl" aria-label="Drag ${esc(m.name)}" onpointerdown="dragStart(event,'${esc(id)}')" onpointermove="dragMove(event)" onpointerup="dragEnd(event)" onpointercancel="dragEnd(event)"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 12h16M4 16h16"/></svg></span></div>`; }).join('')
+        + `<div style="position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));padding-top:6px"><button onclick="seatDragSave()" style="width:100%;height:54px;border-radius:14px;border:0;background:${dragDirty || !st.seatOn ? '#CF2030' : '#9CA3AF'};color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(207,32,48,.3)">Save seating (${dragOrder.length})</button></div>`;
+      return;
+    }
     if (seatMode) {
+      $('smTap').classList.add('on'); $('smDrag').classList.remove('on'); $('seatTapBar').style.display = ''; $('seatDragBar').style.display = 'none';
       const left = L.filter(m => !seatPick.includes(m.id)).length;
       $('seatHelp').innerHTML = seatPick.length ? `<b>${seatPick.length} placed</b> • ${left} left. Tap the next person.` : 'Tap members in the order they are sitting: seat 1 first, then 2, 3…';
       const order = [...seatPick.map(id => L.find(m => m.id === id)).filter(Boolean), ...L.filter(m => !seatPick.includes(m.id))];
